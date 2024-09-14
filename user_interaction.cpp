@@ -13,7 +13,7 @@ serial::serial(QWidget *parent) :
 
   // 寻找可用串口
   QStringList serialStrList;
-  serialStrList = uart_core_->serial_port_scanning();
+  serialStrList = uart_core_->SerialPortScan();
   for (int i=0; i<serialStrList.size(); i++) {
      ui->portComboBox->addItem(serialStrList[i]); // 在comboBox那添加串口号
   }
@@ -23,16 +23,18 @@ serial::serial(QWidget *parent) :
   // 当下位机中有数据发送过来时就会响应这个槽函数
   connect(uart_core_, SIGNAL(read_signal()), this, SLOT(readSerialData()));
 
-  status_bar_initialization();
+  StatusBarInitialization();
 
-  ui->recvBrowser->setStyleSheet("background-color: rgb(204, 232, 207);");
+  ui->openPortButton->setStyleSheet("QPushButton { background-color: #F8F8FF; }"
+                                    "QPushButton::hover { background-color: #2E8B57; }"
+                                    "QPushButton::pressed { background-color: #3CB371; }");
 }
 
 serial::~serial(){
   delete ui;
 }
 
-void serial::status_bar_initialization(){
+void serial::StatusBarInitialization(){
   QStatusBar* bar = ui->statusBar;
   rx_display_ = new QLabel;
   rx_display_->setMinimumSize(300,20);
@@ -61,21 +63,38 @@ void serial::status_bar_initialization(){
 }
 
 void serial::on_refreshButton_clicked() {
-  QStringList serialStrList;
-  serialStrList = uart_core_->serial_port_scanning();
   ui->portComboBox->clear();
+  QStringList serialStrList = uart_core_->SerialPortScan();
   for (int i=0; i<serialStrList.size(); i++){
     ui->portComboBox->addItem(serialStrList[i]);
   }
 }
 
+std::string serial::ExtractParentheses(const std::string& str) {
+    std::size_t start_pos = str.find('(');
+    std::size_t end_pos = str.find(')');
+
+    if (start_pos == std::string::npos || end_pos == std::string::npos || start_pos >= end_pos) {
+        return "NULL";
+    }
+
+    return str.substr(start_pos + 1, end_pos - start_pos - 1);
+}
+
 void serial::on_openPortButton_clicked() {
   if (ui->portComboBox->currentText().isEmpty()) {
-    show_text(NO_SERIAL_PORT);
+    PromptBoxOutputText(NO_SERIAL_PORT);
     return;
   }
+
+  std::string uart_name = ExtractParentheses(ui->portComboBox->currentText().toStdString());
+  if (uart_name.compare("NULL") == 0) {
+    PromptBoxOutputText("uart name NULL");
+    return;
+  }
+
   if(is_the_serial_port_open_ == false) {
-    if(uart_core_->open(ui->portComboBox->currentText(),
+    if(uart_core_->open(QString::fromStdString(uart_name),
                       ui->baudComboBox->currentText().toInt(),
                       uart_core_->data_bits_,
                       uart_core_->parity_bits_,
@@ -131,7 +150,7 @@ void serial::on_sendButton_clicked(){
   uart_core_->send_data(send_data);
 }
 
-void serial::show_text(const QString &text){
+void serial::PromptBoxOutputText(const QString &text){
     ui->recvBrowser->insertPlainText(text+"\n");
 }
 
@@ -165,7 +184,7 @@ void serial::on_actionExit_triggered(){
 
 void serial::on_openPortButton_3_clicked(){
   setting param;
-  param.find_available_serial_ports_and_add(uart_core_);
+  param.AddAvailableSerialPortsToBox(uart_core_);
   param.exec();
 
   if(!uart_core_->serial_name_.isEmpty()){

@@ -27,7 +27,7 @@ class Uartcore:public QObject
 
 public:
     Uartcore();
-    QStringList serial_port_scanning();
+    QStringList SerialPortScan();
     bool open(QString serialName, int baudRate, int data_bit, int parity_bit, int stop_bit, int flow_control);
     void close();
     void send_data(QByteArray &data);

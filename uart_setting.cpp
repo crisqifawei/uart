@@ -8,12 +8,10 @@ setting::setting(QWidget *parent) :
   ui->setupUi(this);
 }
 
-void setting::find_available_serial_ports_and_add(Uartcore* serial_core) {
-  uart_core_ = serial_core;
-  QStringList serialStrList;
-  serialStrList = uart_core_->serial_port_scanning();
-  for (int i=0; i<serialStrList.size(); i++){
-    ui->comComboBox->addItem(serialStrList[i]); // 在comboBox那添加串口号
+void setting::AddAvailableSerialPortsToBox(Uartcore* serial_core) {
+  QStringList serial_list = serial_core->SerialPortScan();
+  for (int i=0; i<serial_list.size(); i++){
+    ui->comComboBox->addItem(serial_list[i]);
   }
 }
 

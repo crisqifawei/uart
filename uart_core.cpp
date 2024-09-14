@@ -4,19 +4,13 @@ Uartcore::Uartcore(){
   serial_port_ = new QSerialPort;
 }
 
-// 扫描可用串口
-QStringList Uartcore::serial_port_scanning() {
-  QStringList serialStrList;
+QStringList Uartcore::SerialPortScan() {
+  QStringList serial_list;
   foreach(const QSerialPortInfo &info, QSerialPortInfo::availablePorts()){
-    serial_port_->setPort(info);
-    // 判断端口能否以读写方式打开
-    if(serial_port_->open(QIODevice::ReadWrite)){
-      serialStrList.append(serial_port_->portName());
-      // 然后自动关闭等待人为开启（通过"打开串口按钮"）
-      serial_port_->close();
-    }
+    qDebug() << info.description() + '(' + info.portName() + ')';
+    serial_list.append(info.description() + '(' + info.portName() + ')');
   }
-  return serialStrList;
+  return serial_list;
 }
 
 // 打开串口

@@ -30,8 +30,9 @@ private slots:
   void on_portComboBox_activated(const QString &arg1);
 
 private:
-  void show_text(const QString &text);
-  void status_bar_initialization();
+  void PromptBoxOutputText(const QString &text);
+  void StatusBarInitialization();
+  std::string ExtractParentheses(const std::string& str);
 private:
   Ui::serial *ui;
   Uartcore *uart_core_;

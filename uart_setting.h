@@ -14,7 +14,7 @@ class setting : public QDialog
 
 public:
     explicit setting(QWidget *parent = 0);
-    void find_available_serial_ports_and_add(Uartcore* m_serial_);
+    void AddAvailableSerialPortsToBox(Uartcore* m_serial_);
     ~setting();
 
 private slots:
