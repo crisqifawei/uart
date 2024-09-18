@@ -25,9 +25,9 @@ serial::serial(QWidget *parent) :
 
   StatusBarInitialization();
 
-  ui->openPortButton->setStyleSheet("QPushButton { background-color: #F8F8FF; }"
-                                    "QPushButton::hover { background-color: #2E8B57; }"
-                                    "QPushButton::pressed { background-color: #3CB371; }");
+  //  ui->openPortButton->setStyleSheet("QPushButton { background-color: #F8F8FF; }"
+  //                                    "QPushButton::hover { background-color: #2E8B57; }"
+  //                                    "QPushButton::pressed { background-color: #3CB371; }");
 }
 
 serial::~serial(){
@@ -183,17 +183,25 @@ void serial::on_actionExit_triggered(){
 }
 
 void serial::on_openPortButton_3_clicked(){
-  setting param;
-  param.AddAvailableSerialPortsToBox(uart_core_);
-  param.exec();
+  UartSetting uart_setting;
+
+  uart_setting.UartSettingSetUartcore(uart_core_);
+  uart_setting.AddAvailableSerialPortsToBox(uart_core_);
+  uart_setting.exec();
 
   if(!uart_core_->serial_name_.isEmpty()){
     ui->portComboBox->setCurrentText(uart_core_->serial_name_);
   }
 
-  if(uart_core_->baud_rate_ > 0){
-    ui->baudComboBox->setCurrentText(QString::number(uart_core_->baud_rate_)) ;
+  QString string_baud_rate = QString::number(uart_core_->baud_rate_);
+  qDebug() << "string_baud_rate:" << string_baud_rate;
+  int index = ui->baudComboBox->findText(string_baud_rate);
+  if (index == -1) {
+    // 如果项不存在，则添加它
+    ui->baudComboBox->addItem(string_baud_rate);
   }
+
+  ui->baudComboBox->setCurrentText(string_baud_rate) ;
 }
 
 void serial::on_portComboBox_activated(const QString &arg1){

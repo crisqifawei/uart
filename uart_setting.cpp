@@ -2,26 +2,26 @@
 #include "uart_interaction.h"
 #include "ui_uart_setting.h"
 
-setting::setting(QWidget *parent) :
+UartSetting::UartSetting(QWidget *parent) :
     QDialog(parent),
-    ui(new Ui::setting){
+    ui(new Ui::UartSetting){
   ui->setupUi(this);
 }
 
-void setting::AddAvailableSerialPortsToBox(Uartcore* serial_core) {
+void UartSetting::AddAvailableSerialPortsToBox(Uartcore* serial_core) {
   QStringList serial_list = serial_core->SerialPortScan();
   for (int i=0; i<serial_list.size(); i++){
     ui->comComboBox->addItem(serial_list[i]);
   }
 }
 
-setting::~setting(){
+UartSetting::~UartSetting(){
   delete ui;
 }
 
-void setting::on_buttonBox_accepted(){
+void UartSetting::on_buttonBox_accepted(){
   uart_core_->serial_name_ = ui->comComboBox->currentText();
-  uart_core_->baud_rate_ = ui->baudComboBox->currentText().toInt();
+  uart_core_->baud_rate_ = ui->BandRateLineEdit->text().toInt();
   uart_core_->data_bits_ = ui->bitComboBox->currentText().toInt();
   uart_core_->parity_bits_ = ui->parityComboBox->currentText().toInt();
   uart_core_->stop_bits_ = ui->stopComboBox->currentText().toInt();

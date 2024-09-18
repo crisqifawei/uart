@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>setting</class>
- <widget class="QDialog" name="setting">
+ <class>UartSetting</class>
+ <widget class="QDialog" name="UartSetting">
   <property name="geometry">
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>508</width>
+    <width>651</width>
     <height>585</height>
    </rect>
   </property>
@@ -29,78 +29,12 @@
     <set>QDialogButtonBox::Cancel|QDialogButtonBox::Ok</set>
    </property>
   </widget>
-  <widget class="QComboBox" name="baudComboBox">
-   <property name="geometry">
-    <rect>
-     <x>220</x>
-     <y>120</y>
-     <width>271</width>
-     <height>57</height>
-    </rect>
-   </property>
-   <property name="sizePolicy">
-    <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-     <horstretch>0</horstretch>
-     <verstretch>0</verstretch>
-    </sizepolicy>
-   </property>
-   <item>
-    <property name="text">
-     <string>4800</string>
-    </property>
-   </item>
-   <item>
-    <property name="text">
-     <string>9600</string>
-    </property>
-   </item>
-   <item>
-    <property name="text">
-     <string>19200</string>
-    </property>
-   </item>
-   <item>
-    <property name="text">
-     <string>38400</string>
-    </property>
-   </item>
-   <item>
-    <property name="text">
-     <string>57600</string>
-    </property>
-   </item>
-   <item>
-    <property name="text">
-     <string>115200</string>
-    </property>
-   </item>
-   <item>
-    <property name="text">
-     <string>128000</string>
-    </property>
-   </item>
-   <item>
-    <property name="text">
-     <string>256000</string>
-    </property>
-   </item>
-   <item>
-    <property name="text">
-     <string>921600</string>
-    </property>
-   </item>
-   <item>
-    <property name="text">
-     <string>1500000</string>
-    </property>
-   </item>
-  </widget>
   <widget class="QComboBox" name="bitComboBox">
    <property name="geometry">
     <rect>
      <x>220</x>
      <y>190</y>
-     <width>271</width>
+     <width>411</width>
      <height>57</height>
     </rect>
    </property>
@@ -136,7 +70,7 @@
     <rect>
      <x>220</x>
      <y>270</y>
-     <width>271</width>
+     <width>411</width>
      <height>57</height>
     </rect>
    </property>
@@ -167,7 +101,7 @@
     <rect>
      <x>220</x>
      <y>340</y>
-     <width>271</width>
+     <width>411</width>
      <height>57</height>
     </rect>
    </property>
@@ -208,7 +142,7 @@
     <rect>
      <x>220</x>
      <y>410</y>
-     <width>271</width>
+     <width>411</width>
      <height>57</height>
     </rect>
    </property>
@@ -239,7 +173,7 @@
     <rect>
      <x>220</x>
      <y>50</y>
-     <width>271</width>
+     <width>411</width>
      <height>57</height>
     </rect>
    </property>
@@ -328,13 +262,29 @@
     <string>Flow Control</string>
    </property>
   </widget>
+  <widget class="QLineEdit" name="BandRateLineEdit">
+   <property name="geometry">
+    <rect>
+     <x>220</x>
+     <y>120</y>
+     <width>411</width>
+     <height>61</height>
+    </rect>
+   </property>
+   <property name="font">
+    <font>
+     <family>Arial</family>
+     <pointsize>14</pointsize>
+    </font>
+   </property>
+  </widget>
  </widget>
  <resources/>
  <connections>
   <connection>
    <sender>buttonBox</sender>
    <signal>accepted()</signal>
-   <receiver>setting</receiver>
+   <receiver>UartSetting</receiver>
    <slot>accept()</slot>
    <hints>
     <hint type="sourcelabel">
@@ -350,7 +300,7 @@
   <connection>
    <sender>buttonBox</sender>
    <signal>rejected()</signal>
-   <receiver>setting</receiver>
+   <receiver>UartSetting</receiver>
    <slot>reject()</slot>
    <hints>
     <hint type="sourcelabel">

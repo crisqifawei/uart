@@ -5,24 +5,28 @@
 #include "uart_core.h"
 
 namespace Ui {
-class setting;
+class UartSetting;
 }
 
-class setting : public QDialog
+class UartSetting : public QDialog
 {
     Q_OBJECT
 
 public:
-    explicit setting(QWidget *parent = 0);
+    explicit UartSetting(QWidget *parent = 0);
     void AddAvailableSerialPortsToBox(Uartcore* m_serial_);
-    ~setting();
+    inline void UartSettingSetUartcore(Uartcore *uart_core) {
+      uart_core_ = uart_core;
+    }
+
+    ~UartSetting();
 
 private slots:
     void on_buttonBox_accepted();
 
 private:
-    Ui::setting *ui;
-    Uartcore *uart_core_;
+    Ui::UartSetting *ui;
+    Uartcore *uart_core_ = NULL;
 };
 
 #endif // SETTING_H
