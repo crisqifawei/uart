@@ -9,7 +9,7 @@ UartSetting::UartSetting(QWidget *parent) :
 }
 
 void UartSetting::AddAvailableSerialPortsToBox(Uartcore* serial_core) {
-  QStringList serial_list = serial_core->SerialPortScan();
+  QStringList serial_list = serial_core->UartPortScan();
   for (int i=0; i<serial_list.size(); i++){
     ui->comComboBox->addItem(serial_list[i]);
   }

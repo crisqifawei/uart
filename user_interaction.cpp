@@ -13,7 +13,7 @@ serial::serial(QWidget *parent) :
 
   // 寻找可用串口
   QStringList serialStrList;
-  serialStrList = uart_core_->SerialPortScan();
+  serialStrList = uart_core_->UartPortScan();
   for (int i=0; i<serialStrList.size(); i++) {
      ui->portComboBox->addItem(serialStrList[i]); // 在comboBox那添加串口号
   }
@@ -21,7 +21,7 @@ serial::serial(QWidget *parent) :
   // 默认设置波特率为115200（第5项）
   ui->baudComboBox->setCurrentIndex(5);
   // 当下位机中有数据发送过来时就会响应这个槽函数
-  connect(uart_core_, SIGNAL(read_signal()), this, SLOT(readSerialData()));
+  connect(uart_core_, SIGNAL(UartDataReadReadySignal()), this, SLOT(ReadUartData()));
 
   StatusBarInitialization();
 
@@ -64,7 +64,7 @@ void serial::StatusBarInitialization(){
 
 void serial::on_refreshButton_clicked() {
   ui->portComboBox->clear();
-  QStringList serialStrList = uart_core_->SerialPortScan();
+  QStringList serialStrList = uart_core_->UartPortScan();
   for (int i=0; i<serialStrList.size(); i++){
     ui->portComboBox->addItem(serialStrList[i]);
   }
@@ -133,7 +133,7 @@ void serial::on_sendButton_clicked(){
   QByteArray send_data;
   send_data = ui->sendTextEdit->toPlainText().toLatin1();
   if (ui->hexSendCheckBox->checkState()){
-    send_data = uart_core_->hex_string_to_bytearray(send_data);
+    send_data = uart_core_->HexStringToByteArray(send_data);
   }
 
   if (ui->checkBox_5->checkState()) {
@@ -155,20 +155,20 @@ void serial::PromptBoxOutputText(const QString &text){
 }
 
 // 读取从自定义串口类获得的数据
-void serial::readSerialData() {
+void serial::ReadUartData() {
   //ui->recvTextEdit->moveCursor(QTextCursor::End);
-  qDebug() << uart_core_->get_data_buffer_content().length();
-  qDebug() << uart_core_->get_data_buffer_content();
+  qDebug() << uart_core_->UartReadBuffer().length();
+  qDebug() << uart_core_->UartReadBuffer();
   if(ui->hexRecvCheckBox->checkState()){
-    ui->recvBrowser->append(uart_core_->get_data_buffer_content().toHex());
+    ui->recvBrowser->append(uart_core_->UartReadBuffer().toHex());
   }else{
-    ui->recvBrowser->append(uart_core_->get_data_buffer_content());
+    ui->recvBrowser->append(uart_core_->UartReadBuffer());
   }
-  rx_quantity_ += uart_core_->get_data_buffer_content().length();
+  rx_quantity_ += uart_core_->UartReadBuffer().length();
   rx_display_->setText(tr("RX")+": "+QString::number(rx_quantity_,10));
   //ui->recvBrowser->moveCursor(QTextCursor::End); // 在末尾移动光标一格
 
-  uart_core_->clear_data_buffer_content();
+  uart_core_->UartReadBufferClean();
 }
 
 void serial::on_clearTextButton_clicked(){

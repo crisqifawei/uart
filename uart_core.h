@@ -27,13 +27,13 @@ class Uartcore:public QObject
 
 public:
     Uartcore();
-    QStringList SerialPortScan();
+    QStringList UartPortScan();
     bool open(QString serialName, int baudRate, int data_bit, int parity_bit, int stop_bit, int flow_control);
     void close();
     void send_data(QByteArray &data);
-    QByteArray get_data_buffer_content();
-    void clear_data_buffer_content();
-    QByteArray hex_string_to_bytearray(QString HexString);
+    QByteArray UartReadBuffer();
+    void UartReadBufferClean();
+    QByteArray HexStringToByteArray(QString HexString);
 
 public:
     QString serial_name_;
@@ -44,14 +44,14 @@ public:
     int flow_control_   = 0;
 
 signals:
-    void read_signal();
+    void UartDataReadReadySignal();
 
 public slots:
-    void read_lower_computer_dataer_computer_dataer_computer_data();
+    void ReadUpperCpuUartData();
 
 private:
     QSerialPort *serial_port_ = nullptr;
-    QByteArray serial_buff_;
+    QByteArray uart_read_array_;
 };
 #endif // UARTCORE_H
 

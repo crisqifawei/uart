@@ -23,7 +23,7 @@ private slots:
   void on_refreshButton_clicked();
   void on_openPortButton_clicked();
   void on_sendButton_clicked();
-  void readSerialData();
+  void ReadUartData();
   void on_clearTextButton_clicked();
   void on_actionExit_triggered();
   void on_openPortButton_3_clicked();
