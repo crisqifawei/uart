@@ -16,12 +16,14 @@ TEMPLATE = app
 SOURCES += main.cpp\
     user_interaction.cpp \
     uart_setting.cpp \
-    uart_core.cpp
+    uart_core.cpp \
+    uart_read_work.cpp
 
 HEADERS  += \
     uart_core.h \
     uart_setting.h \
-    uart_interaction.h
+    uart_interaction.h \
+    uart_read_work.h
 
 FORMS    += \
     uart_interface.ui \

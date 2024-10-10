@@ -5,53 +5,73 @@
 #include <QSerialPortInfo>
 #include <QMessageBox>
 #include <QDebug>
+#include <QQueue>
 
 #include <iostream>
 #include <string>
 #include <sstream>
 
+#include "uart_read_work.h"
+
 namespace patch
 {
-    template < typename T > std::string to_string( const T& n )
-    {
-        std::ostringstream stm ;
-        stm << n ;
-        return stm.str() ;
-    }
+  template < typename T > std::string to_string( const T& n )
+  {
+    std::ostringstream stm ;
+    stm << n ;
+    return stm.str() ;
+  }
 }
-
+namespace UartNamespace {
+#define QUEUE_EMPTY (-1)
+#define QUEUE_SUCCESS (0)
 
 class Uartcore:public QObject
 {
-    Q_OBJECT
+  Q_OBJECT
+  QThread workerThread;
+public:
+  Uartcore(QObject *parent= nullptr);
+  ~Uartcore();
+  QStringList UartPortScan();
+  bool open(QString serialName, int baudRate, int data_bit, int parity_bit, int stop_bit, int flow_control);
+  void close();
+  void send_data(QByteArray &data);
+  QByteArray UartBufferRead();
+  void UartReadBufferClean();
+  QByteArray HexStringToByteArray(QString HexString);
+  void UnInit();
+  int UareQueueRead(char &data);
+  void UartBufferWrite(char ch);
+  void UartBufferReady();
 
 public:
-    Uartcore();
-    QStringList UartPortScan();
-    bool open(QString serialName, int baudRate, int data_bit, int parity_bit, int stop_bit, int flow_control);
-    void close();
-    void send_data(QByteArray &data);
-    QByteArray UartReadBuffer();
-    void UartReadBufferClean();
-    QByteArray HexStringToByteArray(QString HexString);
-
-public:
-    QString serial_name_;
-    int baud_rate_      = 115200;
-    int data_bits_      = 8;
-    int parity_bits_    = 0;
-    int stop_bits_      = 1;
-    int flow_control_   = 0;
+  QString serial_name_;
+  int baud_rate_      = 115200;
+  int data_bits_      = 8;
+  int parity_bits_    = 0;
+  int stop_bits_      = 1;
+  int flow_control_   = 0;
 
 signals:
-    void UartDataReadReadySignal();
+  void UartDataReadReadySignal();
+  void operate(const int);
 
 public slots:
-    void ReadUpperCpuUartData();
+  void ReadUpperCpuUartData();
 
+  //处理线程执行的结果
+  void handleResults(const int rslt)
+  {
+      qDebug()<<"receive the resultReady signal---------------------------------";
+      qDebug()<<"     current thread ID:"<<QThread::currentThreadId()<<'\n';
+      qDebug()<<"     the last result is:"<<rslt;
+  }
 private:
-    QSerialPort *serial_port_ = nullptr;
-    QByteArray uart_read_array_;
+  QSerialPort *serial_port_ = nullptr;
+  QByteArray uart_buffer;
+  QQueue<char> m_queue;
 };
+}
 #endif // UARTCORE_H
 

@@ -7,7 +7,10 @@
 namespace Ui {
 class UartSetting;
 }
-
+namespace UartNamespace {
+class Uartcore;
+}
+namespace UartNamespace {
 class UartSetting : public QDialog
 {
     Q_OBJECT
@@ -26,7 +29,7 @@ private slots:
 
 private:
     Ui::UartSetting *ui;
-    Uartcore *uart_core_ = NULL;
+    UartNamespace::Uartcore *uart_core_ = NULL;
 };
-
+}
 #endif // SETTING_H

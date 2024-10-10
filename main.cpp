@@ -9,7 +9,7 @@ int main(int argc, char *argv[])
   translator.load("./MySerial_zh_CN.qm");
   a.installTranslator(&translator);
 
-  serial w;
+  UartNamespace::serial w;
   w.show();
 
   return a.exec();

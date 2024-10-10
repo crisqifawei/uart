@@ -1,7 +1,7 @@
 #include "uart_interaction.h"
 #include "uart_setting.h"
 #include "ui_uart_interface.h"
-
+namespace UartNamespace {
 serial::serial(QWidget *parent) :
     QMainWindow(parent),
     ui(new Ui::serial){
@@ -31,6 +31,8 @@ serial::serial(QWidget *parent) :
 }
 
 serial::~serial(){
+  uart_core_->UnInit();
+  delete uart_core_;
   delete ui;
 }
 
@@ -157,14 +159,14 @@ void serial::PromptBoxOutputText(const QString &text){
 // 读取从自定义串口类获得的数据
 void serial::ReadUartData() {
   //ui->recvTextEdit->moveCursor(QTextCursor::End);
-  qDebug() << uart_core_->UartReadBuffer().length();
-  qDebug() << uart_core_->UartReadBuffer();
+  qDebug() << uart_core_->UartBufferRead().length();
+  qDebug() << uart_core_->UartBufferRead();
   if(ui->hexRecvCheckBox->checkState()){
-    ui->recvBrowser->append(uart_core_->UartReadBuffer().toHex());
+    ui->recvBrowser->append(uart_core_->UartBufferRead().toHex());
   }else{
-    ui->recvBrowser->append(uart_core_->UartReadBuffer());
+    ui->recvBrowser->append(uart_core_->UartBufferRead());
   }
-  rx_quantity_ += uart_core_->UartReadBuffer().length();
+  rx_quantity_ += uart_core_->UartBufferRead().length();
   rx_display_->setText(tr("RX")+": "+QString::number(rx_quantity_,10));
   //ui->recvBrowser->moveCursor(QTextCursor::End); // 在末尾移动光标一格
 
@@ -206,4 +208,5 @@ void serial::on_openPortButton_3_clicked(){
 
 void serial::on_portComboBox_activated(const QString &arg1){
   uart_core_->serial_name_ = arg1;
+}
 }

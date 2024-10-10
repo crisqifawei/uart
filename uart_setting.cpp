@@ -1,7 +1,7 @@
 #include "uart_setting.h"
 #include "uart_interaction.h"
 #include "ui_uart_setting.h"
-
+namespace UartNamespace {
 UartSetting::UartSetting(QWidget *parent) :
     QDialog(parent),
     ui(new Ui::UartSetting){
@@ -32,5 +32,6 @@ void UartSetting::on_buttonBox_accepted(){
   qDebug()<< "parity_bits_:" <<uart_core_->parity_bits_;
   qDebug()<< "stop_bits_:" <<uart_core_->stop_bits_;
   qDebug()<< "flow_control_:" <<uart_core_->flow_control_;
+}
 }
 

@@ -8,7 +8,10 @@
 namespace Ui {
 class serial;
 }
-
+namespace UartNamespace {
+class Uartcore;
+}
+namespace UartNamespace {
 class serial : public QMainWindow
 {
   Q_OBJECT
@@ -43,5 +46,5 @@ private:
   qint64 tx_quantity_ = 0;
   bool is_the_serial_port_open_ = false;
 };
-
+}
 #endif // SERIAL_H

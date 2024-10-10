@@ -1,7 +1,39 @@
 #include "uart_core.h"
-
-Uartcore::Uartcore(){
+#include <QThread>
+#include <QTextStream>
+#include <cstdio>
+namespace UartNamespace {
+Uartcore::Uartcore(QObject *parent) : QObject(parent){
   serial_port_ = new QSerialPort;
+  (void)parent;
+
+  Worker *worker = new Worker;
+  worker->SetUartCoreObj(this);
+  worker->moveToThread(&workerThread);
+  //operate信号发射后启动线程工作
+  connect(this, SIGNAL(operate(const int)), worker, SLOT(doWork(int)));
+  //该线程结束时销毁
+  connect(&workerThread, &QThread::finished, worker, &QObject::deleteLater);
+  //线程结束后发送信号，对结果进行处理
+  connect(worker, SIGNAL(resultReady(int)), this, SLOT(handleResults(int)));
+  //启动线程
+  workerThread.start();
+  //发射信号，开始执行
+  qDebug()<<"emit the signal to workerThread execute!---------------------------------";
+  qDebug()<<"     current thread ID:"<<QThread::currentThreadId()<<'\n';
+  emit operate(0);
+}
+
+Uartcore::~Uartcore() {
+  workerThread.quit();
+  workerThread.wait();
+  qDebug()<<"~Uartcore" << endl;
+}
+
+void Uartcore::UnInit() {
+//  delete serial_port_;
+//  serial_port_ = nullptr;
+  qDebug()<<"UnInit" << endl;
 }
 
 QStringList Uartcore::UartPortScan() {
@@ -22,7 +54,7 @@ bool Uartcore::open(QString serialName, int baud_rate, int data_bit, int parity_
     serial_port_->setParity((QSerialPort::Parity)parity_bit );
     serial_port_->setStopBits((QSerialPort::StopBits)stop_bit );
     serial_port_->setFlowControl((QSerialPort::FlowControl)flow_control );
-    serial_port_->setReadBufferSize(0);//設置緩衝區大小為無窮大
+    //serial_port_->setReadBufferSize(0);//設置緩衝區大小為無窮大
     connect(serial_port_, SIGNAL(readyRead()), this, SLOT(ReadUpperCpuUartData()));
     connect(serial_port_, SIGNAL(readyRead()), this, SIGNAL(UartDataReadReadySignal()));
     return true;
@@ -44,17 +76,51 @@ void Uartcore::send_data(QByteArray &data){
 
 // 读取下位机发来数据
 void Uartcore::ReadUpperCpuUartData() {
-  uart_read_array_.append(serial_port_->readAll());
-  qDebug()<<"read:" << uart_read_array_;
+//  //QThread::msleep(1000);
+//  char read[32];
+//  size_t read_length = serial_port_->read((char*)read, sizeof(read));
+//  //m_queue.enqueue(data);
+//  //uart_read_array_.append(serial_port_->readAll());
+//  qDebug()<<"read_length:" << read_length;
+//  qDebug()<<"+=======================================" << endl;
+//  for (size_t i = 0; i < read_length; i++) {
+//    putchar(read[i]);
+//  }
+//  qDebug()<<"1=======================================" << endl;
+  const QByteArray data = serial_port_->readAll();
+  size_t data_length = data.size();
+  qDebug()<<"read_length:" << data_length;
+  for (size_t i = 0; i < data_length; i++) {
+    putchar(data[i]);
+    m_queue.enqueue(data[i]);
+  }
+  emit operate(UART_READ_BIT);
+}
+
+int Uartcore::UareQueueRead(char &data) {
+  if (!m_queue.isEmpty()) {
+    data = m_queue.dequeue();
+    return QUEUE_SUCCESS;
+  }
+  return QUEUE_EMPTY;
 }
 
 // 获得读取数据缓冲区
-QByteArray Uartcore::UartReadBuffer() {
-  return uart_read_array_;
+void Uartcore::UartBufferWrite(char ch) {
+  uart_buffer.append(ch);
+}
+
+void Uartcore::UartBufferReady() {
+  emit UartDataReadReadySignal();
+}
+
+// 获得读取数据缓冲区
+QByteArray Uartcore::UartBufferRead() {
+  return uart_buffer;
 }
 
 void Uartcore::UartReadBufferClean(){
-  uart_read_array_.clear();
+  uart_buffer.clear();
 }
 
 QByteArray Uartcore::HexStringToByteArray(QString HexString)
@@ -78,4 +144,4 @@ QByteArray Uartcore::HexStringToByteArray(QString HexString)
   }
   return data;
 }
-
+}
