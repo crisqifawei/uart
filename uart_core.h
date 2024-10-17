@@ -45,7 +45,7 @@ public:
   QStringList UartPortScan();
   bool open(QString serial_name, int baud_rate, int data_bit, int parity_bit, int stop_bit, int flow_control);
   void close();
-  void send_data(QByteArray &data);
+  void write(QByteArray &data);
   QByteArray UartBufferRead();
   void UartReadBufferClean();
   QByteArray HexStringToByteArray(QString HexString);
@@ -69,22 +69,19 @@ public slots:
   void ReadUpperCpuUartData();
 
   //处理线程执行的结果
-  void handleResults(const int rslt)
-  {
+  void handleResults(const int rslt) {
       qDebug()<<"receive the resultReady signal---------------------------------";
       qDebug()<<"     current thread ID:"<<QThread::currentThreadId()<<'\n';
       qDebug()<<"     the last result is:"<<rslt;
   }
 private:
-  QSerialPort *serial_port_ = nullptr;
-  QByteArray uart_buffer;
-  QQueue<char> m_queue;
-  void SaveUartReadDataToFile(const QByteArray data, size_t data_length);
-  QFile save_file_;
-  QMutex mutex_;
-  CharRingBuffer ring_buffer_;
-private:
   void SaveFileInit(QString serialName);
+  void SaveUartReadDataToFile(const QByteArray data, size_t data_length);
+private:
+  QSerialPort *serial_port_ = nullptr;
+  QFile save_file_;
+  CharRingBuffer ring_buffer_;
+
 };
 }
 #endif // UARTCORE_H

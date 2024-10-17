@@ -77,7 +77,7 @@ void Uartcore::close() {
   serial_port_->close();
 }
 
-void Uartcore::send_data(QByteArray &data){
+void Uartcore::write(QByteArray &data){
   serial_port_->write(data);
 }
 

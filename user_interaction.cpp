@@ -141,7 +141,7 @@ void serial::on_sendButton_clicked(){
 
   tx_quantity_ += send_data.length();
   tx_display_->setText(tr("TX:")+QString::number(tx_quantity_,10));
-  uart_core_->send_data(send_data);
+  uart_core_->write(send_data);
 }
 
 void serial::PromptBoxOutputText(const QString &text){
