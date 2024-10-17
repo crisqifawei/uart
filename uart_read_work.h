@@ -8,7 +8,7 @@ namespace UartNamespace {
 class Uartcore;
 }
 namespace UartNamespace {
-#define UART_READ_BIT (0x01)
+#define UART_DATA_READ_READY (0x01)
 class Worker : public QObject
 {
     Q_OBJECT

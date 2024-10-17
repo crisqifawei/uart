@@ -23,7 +23,8 @@ HEADERS  += \
     uart_core.h \
     uart_setting.h \
     uart_interaction.h \
-    uart_read_work.h
+    uart_read_work.h \
+    uart_ring_buffer.h
 
 FORMS    += \
     uart_interface.ui \

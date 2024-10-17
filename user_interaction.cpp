@@ -15,19 +15,13 @@ serial::serial(QWidget *parent) :
   QStringList serialStrList;
   serialStrList = uart_core_->UartPortScan();
   for (int i=0; i<serialStrList.size(); i++) {
-     ui->portComboBox->addItem(serialStrList[i]); // 在comboBox那添加串口号
+     ui->portComboBox->addItem(serialStrList[i]);
   }
 
-  // 默认设置波特率为115200（第5项）
-  ui->baudComboBox->setCurrentIndex(5);
-  // 当下位机中有数据发送过来时就会响应这个槽函数
+  ui->baudComboBox->setCurrentIndex(10);
   connect(uart_core_, SIGNAL(UartDataReadReadySignal()), this, SLOT(ReadUartData()));
 
   StatusBarInitialization();
-
-  //  ui->openPortButton->setStyleSheet("QPushButton { background-color: #F8F8FF; }"
-  //                                    "QPushButton::hover { background-color: #2E8B57; }"
-  //                                    "QPushButton::pressed { background-color: #3CB371; }");
 }
 
 serial::~serial(){
@@ -158,15 +152,16 @@ void serial::PromptBoxOutputText(const QString &text){
 
 // 读取从自定义串口类获得的数据
 void serial::ReadUartData() {
+  QByteArray read_data = uart_core_->UartBufferRead();
   //ui->recvTextEdit->moveCursor(QTextCursor::End);
-  qDebug() << uart_core_->UartBufferRead().length();
-  qDebug() << uart_core_->UartBufferRead();
+  qDebug() << read_data.length();
+  qDebug() << read_data;
   if(ui->hexRecvCheckBox->checkState()){
-    ui->recvBrowser->append(uart_core_->UartBufferRead().toHex());
+    ui->recvBrowser->append(read_data.toHex());
   }else{
-    ui->recvBrowser->append(uart_core_->UartBufferRead());
+    ui->recvBrowser->append(read_data);
   }
-  rx_quantity_ += uart_core_->UartBufferRead().length();
+  rx_quantity_ += read_data.length();
   rx_display_->setText(tr("RX")+": "+QString::number(rx_quantity_,10));
   //ui->recvBrowser->moveCursor(QTextCursor::End); // 在末尾移动光标一格
 

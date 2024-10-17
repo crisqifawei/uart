@@ -2,8 +2,9 @@
 #include <QThread>
 #include <QTextStream>
 #include <cstdio>
+
 namespace UartNamespace {
-Uartcore::Uartcore(QObject *parent) : QObject(parent){
+Uartcore::Uartcore(QObject *parent) : QObject(parent), ring_buffer_(UART_RING_BUFFER_SIZE){
   serial_port_ = new QSerialPort;
   (void)parent;
 
@@ -57,10 +58,19 @@ bool Uartcore::open(QString serialName, int baud_rate, int data_bit, int parity_
     //serial_port_->setReadBufferSize(0);//設置緩衝區大小為無窮大
     connect(serial_port_, SIGNAL(readyRead()), this, SLOT(ReadUpperCpuUartData()));
     connect(serial_port_, SIGNAL(readyRead()), this, SIGNAL(UartDataReadReadySignal()));
+
+    SaveFileInit(serialName);
+
     return true;
   }
 
   return false;
+}
+
+void Uartcore::SaveFileInit(QString serialName) {
+  QDateTime currentDateTime = QDateTime::currentDateTime();
+  QString fileName = serialName + "_" + currentDateTime.toString("yyyy-MM-dd-hh-mm-ss") + "_File.txt";
+  save_file_.setFileName("./" + fileName);
 }
 
 // 关闭串口
@@ -74,27 +84,26 @@ void Uartcore::send_data(QByteArray &data){
   serial_port_->write(data);
 }
 
+void Uartcore::SaveUartReadDataToFile(const QByteArray data, size_t data_length) {
+  if (save_file_.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Append)) {
+    QTextStream out(&save_file_);
+    for (size_t i = 0; i < data_length; i++) {
+      out << data[i];
+    }
+    save_file_.close();
+  } else {
+    qDebug() << "无法打开文件";
+  }
+}
+
 // 读取下位机发来数据
 void Uartcore::ReadUpperCpuUartData() {
-//  //QThread::msleep(1000);
-//  char read[32];
-//  size_t read_length = serial_port_->read((char*)read, sizeof(read));
-//  //m_queue.enqueue(data);
-//  //uart_read_array_.append(serial_port_->readAll());
-//  qDebug()<<"read_length:" << read_length;
-//  qDebug()<<"+=======================================" << endl;
-//  for (size_t i = 0; i < read_length; i++) {
-//    putchar(read[i]);
-//  }
-//  qDebug()<<"1=======================================" << endl;
   const QByteArray data = serial_port_->readAll();
   size_t data_length = data.size();
-  qDebug()<<"read_length:" << data_length;
-  for (size_t i = 0; i < data_length; i++) {
-    putchar(data[i]);
-    m_queue.enqueue(data[i]);
-  }
-  emit operate(UART_READ_BIT);
+  qDebug()<<"ReadUpperCpuUartData:" << data;
+  SaveUartReadDataToFile(data, data_length);
+  UartBufferWrite(data);
+  emit operate(UART_DATA_READ_READY);
 }
 
 int Uartcore::UareQueueRead(char &data) {
@@ -106,8 +115,8 @@ int Uartcore::UareQueueRead(char &data) {
 }
 
 // 获得读取数据缓冲区
-void Uartcore::UartBufferWrite(char ch) {
-  uart_buffer.append(ch);
+void Uartcore::UartBufferWrite(QByteArray data) {
+  ring_buffer_.write(data, data.size());
 }
 
 void Uartcore::UartBufferReady() {
@@ -116,11 +125,19 @@ void Uartcore::UartBufferReady() {
 
 // 获得读取数据缓冲区
 QByteArray Uartcore::UartBufferRead() {
-  return uart_buffer;
+  QByteArray read;
+  char ringbuffer[UART_RING_BUFFER_SIZE];
+  int read_length = sizeof(ringbuffer);
+  if (ring_buffer_.read( (char*)ringbuffer, read_length)) {
+    read.append(ringbuffer, read_length);
+  }
+
+  qDebug() << "UartBufferRead:" << read;
+  return read;
 }
 
 void Uartcore::UartReadBufferClean(){
-  uart_buffer.clear();
+
 }
 
 QByteArray Uartcore::HexStringToByteArray(QString HexString)

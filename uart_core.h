@@ -6,12 +6,21 @@
 #include <QMessageBox>
 #include <QDebug>
 #include <QQueue>
+#include <QFile>
+#include <QTextStream>
+#include <QDateTime>
+#include <QMutex>
 
 #include <iostream>
 #include <string>
 #include <sstream>
 
 #include "uart_read_work.h"
+#include "uart_ring_buffer.h"
+
+using UartNamespace::CharRingBuffer;
+
+#define UART_RING_BUFFER_SIZE (2048)
 
 namespace patch
 {
@@ -42,7 +51,7 @@ public:
   QByteArray HexStringToByteArray(QString HexString);
   void UnInit();
   int UareQueueRead(char &data);
-  void UartBufferWrite(char ch);
+  void UartBufferWrite(QByteArray data);
   void UartBufferReady();
 
 public:
@@ -71,6 +80,12 @@ private:
   QSerialPort *serial_port_ = nullptr;
   QByteArray uart_buffer;
   QQueue<char> m_queue;
+  void SaveUartReadDataToFile(const QByteArray data, size_t data_length);
+  QFile save_file_;
+  QMutex mutex_;
+  CharRingBuffer ring_buffer_;
+private:
+  void SaveFileInit(QString serialName);
 };
 }
 #endif // UARTCORE_H

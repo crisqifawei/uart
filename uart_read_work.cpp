@@ -9,13 +9,13 @@ void Worker::doWork(int parameter)
   qDebug()<< "parameter:" << parameter;
 
   switch (parameter) {
-    case UART_READ_BIT: {
-      char ch;
-      while (uart_core_->UareQueueRead(ch) == QUEUE_SUCCESS){
-//        qDebug()<< ch << QString();
-        printf("%c", ch);
-        uart_core_->UartBufferWrite(ch);
-      };
+    case UART_DATA_READ_READY: {
+//      char ch;
+//      while (uart_core_->UareQueueRead(ch) == QUEUE_SUCCESS){
+////        qDebug()<< ch << QString();
+////        putchar(ch);
+//        uart_core_->UartBufferWrite(ch);
+//      };
       uart_core_->UartBufferReady();
     }
     break;
