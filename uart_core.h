@@ -43,14 +43,13 @@ public:
   Uartcore(QObject *parent= nullptr);
   ~Uartcore();
   QStringList UartPortScan();
-  bool open(QString serialName, int baudRate, int data_bit, int parity_bit, int stop_bit, int flow_control);
+  bool open(QString serial_name, int baud_rate, int data_bit, int parity_bit, int stop_bit, int flow_control);
   void close();
   void send_data(QByteArray &data);
   QByteArray UartBufferRead();
   void UartReadBufferClean();
   QByteArray HexStringToByteArray(QString HexString);
   void UnInit();
-  int UareQueueRead(char &data);
   void UartBufferWrite(QByteArray data);
   void UartBufferReady();
 

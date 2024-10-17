@@ -8,10 +8,8 @@ serial::serial(QWidget *parent) :
   ui->setupUi(this);
   ui->retranslateUi(this);
 
-  // 初始化串口
   uart_core_ = new Uartcore;
 
-  // 寻找可用串口
   QStringList serialStrList;
   serialStrList = uart_core_->UartPortScan();
   for (int i=0; i<serialStrList.size(); i++) {

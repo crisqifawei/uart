@@ -32,8 +32,8 @@ Uartcore::~Uartcore() {
 }
 
 void Uartcore::UnInit() {
-//  delete serial_port_;
-//  serial_port_ = nullptr;
+  delete serial_port_;
+  serial_port_ = nullptr;
   qDebug()<<"UnInit" << endl;
 }
 
@@ -46,9 +46,8 @@ QStringList Uartcore::UartPortScan() {
   return serial_list;
 }
 
-// 打开串口
-bool Uartcore::open(QString serialName, int baud_rate, int data_bit, int parity_bit, int stop_bit, int flow_control) {
-  serial_port_->setPortName(serialName);
+bool Uartcore::open(QString serial_name, int baud_rate, int data_bit, int parity_bit, int stop_bit, int flow_control) {
+  serial_port_->setPortName(serial_name);
   if (serial_port_->open(QIODevice::ReadWrite)) {
     serial_port_->setBaudRate(baud_rate);
     serial_port_->setDataBits((QSerialPort::DataBits)data_bit );
@@ -59,7 +58,7 @@ bool Uartcore::open(QString serialName, int baud_rate, int data_bit, int parity_
     connect(serial_port_, SIGNAL(readyRead()), this, SLOT(ReadUpperCpuUartData()));
     connect(serial_port_, SIGNAL(readyRead()), this, SIGNAL(UartDataReadReadySignal()));
 
-    SaveFileInit(serialName);
+    SaveFileInit(serial_name);
 
     return true;
   }
@@ -73,13 +72,11 @@ void Uartcore::SaveFileInit(QString serialName) {
   save_file_.setFileName("./" + fileName);
 }
 
-// 关闭串口
 void Uartcore::close() {
   serial_port_->clear();
   serial_port_->close();
 }
 
-// 发送数据给下位机
 void Uartcore::send_data(QByteArray &data){
   serial_port_->write(data);
 }
@@ -106,15 +103,6 @@ void Uartcore::ReadUpperCpuUartData() {
   emit operate(UART_DATA_READ_READY);
 }
 
-int Uartcore::UareQueueRead(char &data) {
-  if (!m_queue.isEmpty()) {
-    data = m_queue.dequeue();
-    return QUEUE_SUCCESS;
-  }
-  return QUEUE_EMPTY;
-}
-
-// 获得读取数据缓冲区
 void Uartcore::UartBufferWrite(QByteArray data) {
   ring_buffer_.write(data, data.size());
 }
@@ -123,7 +111,6 @@ void Uartcore::UartBufferReady() {
   emit UartDataReadReadySignal();
 }
 
-// 获得读取数据缓冲区
 QByteArray Uartcore::UartBufferRead() {
   QByteArray read;
   char ringbuffer[UART_RING_BUFFER_SIZE];
