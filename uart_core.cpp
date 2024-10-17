@@ -97,6 +97,7 @@ void Uartcore::SaveUartReadDataToFile(const QByteArray data, size_t data_length)
 void Uartcore::ReadUpperCpuUartData() {
   const QByteArray data = serial_port_->readAll();
   size_t data_length = data.size();
+  qDebug()<<"+++++++++++++++++++++++++++++++++" << endl;
   qDebug()<<"ReadUpperCpuUartData:" << data;
   SaveUartReadDataToFile(data, data_length);
   UartBufferWrite(data);

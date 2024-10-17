@@ -2,6 +2,9 @@
 #define RINGBUFFER_H
 #include <QVector>
 #include <QtGlobal>
+
+#define DEBUG (1)
+
 namespace UartNamespace {
 class CharRingBuffer {
 public:
@@ -14,6 +17,9 @@ public:
 
       for (int i = 0; i < dataSize; ++i) {
         buffer[tail] = data[i];
+#if DEBUG
+        qDebug() << "write:" << data[i];
+#endif
         tail = (tail + 1) % maxSize;
         ++count;
       }
@@ -29,6 +35,9 @@ public:
       int i;
       for (i = 0; i < dataSize && count > 0; ++i) {
         data[i] = buffer[head];
+#if DEBUG
+        qDebug() << "read:" << data[i];
+#endif
         head = (head + 1) % maxSize;
         --count;
       }

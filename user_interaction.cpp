@@ -152,14 +152,15 @@ void serial::PromptBoxOutputText(const QString &text){
 void serial::ReadUartData() {
   QByteArray read_data = uart_core_->UartBufferRead();
   //ui->recvTextEdit->moveCursor(QTextCursor::End);
-  qDebug() << read_data.length();
-  qDebug() << read_data;
+  QByteArray display_read_data = read_data.replace(char(0), "<NUL>");
+  qDebug() << display_read_data.length();
+  qDebug() << display_read_data;
   if(ui->hexRecvCheckBox->checkState()){
-    ui->recvBrowser->append(read_data.toHex());
+    ui->recvBrowser->append(display_read_data.toHex());
   }else{
-    ui->recvBrowser->append(read_data);
+    ui->recvBrowser->append(display_read_data);
   }
-  rx_quantity_ += read_data.length();
+  rx_quantity_ += display_read_data.length();
   rx_display_->setText(tr("RX")+": "+QString::number(rx_quantity_,10));
   //ui->recvBrowser->moveCursor(QTextCursor::End); // 在末尾移动光标一格
 
