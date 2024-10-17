@@ -1,6 +1,8 @@
 #include "uart_interaction.h"
 #include <QApplication>
 #include <QTranslator>
+#include <QtWidgets>
+#include <Windows.h>
 
 int main(int argc, char *argv[])
 {
@@ -10,6 +12,13 @@ int main(int argc, char *argv[])
   a.installTranslator(&translator);
 
   UartNamespace::serial w;
+  w.setStyleSheet("QMenuBar { background-color: white; color:black ; }"
+                  "QMenuBar::item { spacing: 1px; padding: 1px 1px; }"
+                  "QMenuBar::item:selected { background-color: darkgray; }"
+                  "QMenuBar::item:pressed { background-color: darkgray; }"
+                  "QMainWindow { border: 1px solid black; }"
+                  "QMainWindow::separator { margin-left: 1px; margin-right: 1px; }"
+                  "QMainWindow::separator:hover { margin-left: 1px; margin-right: 1px; }");
   w.show();
 
   return a.exec();
