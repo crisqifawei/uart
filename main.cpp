@@ -13,7 +13,7 @@ int main(int argc, char *argv[])
 
   UartNamespace::serial w;
   w.setStyleSheet("QMenuBar { background-color: white; color:black ; }"
-                  "QMenuBar::item { spacing: 1px; padding: 1px 1px; }"
+                  "QMenuBar::item { spacing: 2px; padding: 3px 2px; }"
                   "QMenuBar::item:selected { background-color: darkgray; }"
                   "QMenuBar::item:pressed { background-color: darkgray; }"
                   "QMainWindow { border: 1px solid black; }"

@@ -29,6 +29,7 @@ private slots:
   void ReadUartData();
   void on_clearTextButton_clicked();
   void on_actionExit_triggered();
+  void on_actionPreferences_triggered();
   void on_openPortButton_3_clicked();
   void on_portComboBox_activated(const QString &arg1);
 

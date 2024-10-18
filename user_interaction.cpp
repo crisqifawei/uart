@@ -1,3 +1,4 @@
+#include <QFontDialog>
 #include "uart_interaction.h"
 #include "uart_setting.h"
 #include "ui_uart_interface.h"
@@ -176,6 +177,15 @@ void serial::on_clearTextButton_clicked(){
 void serial::on_actionExit_triggered(){
   QApplication* app = qApp;
   app->exit(0);
+}
+
+void serial::on_actionPreferences_triggered(){
+  qDebug() << "on_actionPreferences_triggered:" << endl;
+  bool ok;
+  QFont font = QFontDialog::getFont(&ok, this->font(), this);
+  if (ok) {
+    ui->recvBrowser->setFont(font);
+  }
 }
 
 void serial::on_openPortButton_3_clicked(){

@@ -9,7 +9,7 @@ QT       += core gui serialport
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
 CONFIG += c++11
-TARGET = Tiny_Uart
+TARGET = UartDebugAssistant
 TEMPLATE = app
 
 
