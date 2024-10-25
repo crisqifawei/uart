@@ -2,6 +2,9 @@
 #include <QThread>
 #include <QTextStream>
 #include <cstdio>
+#include <QDir>
+
+QString UART_PATH_FILE = "./UartDebugFile";
 
 namespace UartNamespace {
 Uartcore::Uartcore(QObject *parent) : QObject(parent), ring_buffer_(UART_RING_BUFFER_SIZE){
@@ -58,7 +61,7 @@ bool Uartcore::open(QString serial_name, int baud_rate, int data_bit, int parity
     connect(serial_port_, SIGNAL(readyRead()), this, SLOT(ReadUpperCpuUartData()));
     connect(serial_port_, SIGNAL(readyRead()), this, SIGNAL(UartDataReadReadySignal()));
 
-    SaveFileInit(serial_name);
+    SaveFileInit(serial_name, UART_PATH_FILE);
 
     return true;
   }
@@ -66,10 +69,26 @@ bool Uartcore::open(QString serial_name, int baud_rate, int data_bit, int parity
   return false;
 }
 
-void Uartcore::SaveFileInit(QString serialName) {
+void Uartcore::SaveFileInit(QString serial_name, QString &folder_path) {
   QDateTime currentDateTime = QDateTime::currentDateTime();
-  QString fileName = serialName + "_" + currentDateTime.toString("yyyy-MM-dd-hh-mm-ss") + "_File.txt";
-  save_file_.setFileName("./" + fileName);
+  QString file_name = serial_name + "_" + currentDateTime.toString("yyyy-MM-dd-hh-mm-ss") + "_File.txt";
+  // 确保文件夹路径以斜杠开头和结尾
+  if (!folder_path.endsWith("/")) {
+    folder_path += "/";
+  }
+
+  // 构建完整的文件路径
+  QString filePath = folder_path + file_name;
+
+  // 确保文件夹存在，如果不存在则创建
+  QDir dir(folder_path);
+  if (!dir.exists()) {
+    if (!dir.mkpath(".")) { // 使用"."来创建当前路径
+      qDebug() << "无法创建文件夹：" << folder_path;
+      return;
+    }
+  }
+  save_file_.setFileName("./" + filePath);
 }
 
 void Uartcore::close() {

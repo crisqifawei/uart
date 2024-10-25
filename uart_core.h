@@ -75,7 +75,7 @@ public slots:
       qDebug()<<"     the last result is:"<<rslt;
   }
 private:
-  void SaveFileInit(QString serialName);
+  void SaveFileInit(QString serial_name, QString &folder_path);
   void SaveUartReadDataToFile(const QByteArray data, size_t data_length);
 private:
   QSerialPort *serial_port_ = nullptr;
