@@ -38,6 +38,7 @@ private:
   void PromptBoxOutputText(const QString &text);
   void StatusBarInitialization();
   std::string ExtractParentheses(const std::string& str);
+  void UartShowWithTimestamp(QByteArray &display_read_data);
 private:
   Ui::serial *ui;
   Uartcore *uart_core_;

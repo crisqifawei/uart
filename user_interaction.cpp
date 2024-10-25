@@ -153,20 +153,7 @@ void serial::PromptBoxOutputText(const QString &text){
     ui->recvBrowser->insertPlainText(text+"\n");
 }
 
-// 读取从自定义串口类获得的数据
-void serial::ReadUartData() {
-  QByteArray read_data = uart_core_->UartBufferRead();
-  QByteArray display_read_data = read_data.replace(char(0), "[0]");
-  //ui->recvTextEdit->moveCursor(QTextCursor::End);
-  if (!show_timestamp_) {
-    if(ui->hexRecvCheckBox->checkState()){
-      ui->recvBrowser->append(display_read_data.toHex());
-    } else {
-      ui->recvBrowser->append(display_read_data);
-    }
-    return;
-  }
-
+void serial::UartShowWithTimestamp(QByteArray &display_read_data) {
   // 获取当前时间戳
   QDateTime currentDateTime = QDateTime::currentDateTime();
   QString timestamp = currentDateTime.toString("yyyy-MM-dd hh:mm:ss") + " ";
@@ -186,6 +173,22 @@ void serial::ReadUartData() {
       line = stream.readLine();
       ui->recvBrowser->append(timestamp + line);
     }
+  }
+}
+
+// 读取从自定义串口类获得的数据
+void serial::ReadUartData() {
+  QByteArray read_data = uart_core_->UartBufferRead();
+  QByteArray display_read_data = read_data.replace(char(0), "");
+  //ui->recvTextEdit->moveCursor(QTextCursor::End);
+  if (!show_timestamp_) {
+    if(ui->hexRecvCheckBox->checkState()){
+      ui->recvBrowser->append(display_read_data.toHex());
+    } else {
+      ui->recvBrowser->append(display_read_data);
+    }
+  } else {
+    UartShowWithTimestamp(display_read_data);
   }
   rx_quantity_ += display_read_data.length();
   rx_display_->setText(tr("RX")+": "+QString::number(rx_quantity_,10));
