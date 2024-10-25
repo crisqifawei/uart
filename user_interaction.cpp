@@ -61,6 +61,11 @@ void serial::StatusBarInitialization(){
   bar->addWidget(tx_display_);
 }
 
+void serial::on_send_lineEdit_returnPressed() {
+  on_sendButton_clicked();
+  ui->send_lineEdit->clear();
+}
+
 void serial::on_refreshButton_clicked() {
   ui->portComboBox->clear();
   QStringList serialStrList = uart_core_->UartPortScan();
@@ -130,7 +135,7 @@ void serial::on_openPortButton_clicked() {
 
 void serial::on_sendButton_clicked(){
   QByteArray send_data;
-  send_data = ui->sendTextEdit->toPlainText().toLatin1();
+  send_data = ui->send_lineEdit->text().toLatin1();
   if (ui->hexSendCheckBox->checkState()){
     send_data = uart_core_->HexStringToByteArray(send_data);
   }
@@ -200,7 +205,7 @@ void serial::ReadUartData() {
 void serial::on_clearTextButton_clicked(){
   ui->recvBrowser->clear();
   ui->recvBrowser->moveCursor(QTextCursor::Start);
-  ui->sendTextEdit->clear();
+  ui->send_lineEdit->clear();
   rx_display_->setText(tr("RX")+": 0");
   tx_display_->setText((tr("TX") + ": 0"));
 }

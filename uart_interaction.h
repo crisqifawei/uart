@@ -34,11 +34,14 @@ private slots:
   void on_openPortButton_3_clicked();
   void on_portComboBox_activated(const QString &arg1);
 
+  void on_send_lineEdit_returnPressed();
+
 private:
   void PromptBoxOutputText(const QString &text);
   void StatusBarInitialization();
   std::string ExtractParentheses(const std::string& str);
   void UartShowWithTimestamp(QByteArray &display_read_data);
+
 private:
   Ui::serial *ui;
   Uartcore *uart_core_;
