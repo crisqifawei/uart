@@ -1,7 +1,11 @@
 #include <QFontDialog>
+#include <QDateTime>
+#include <QTextStream>
 #include "uart_interaction.h"
 #include "uart_setting.h"
 #include "ui_uart_interface.h"
+
+
 namespace UartNamespace {
 serial::serial(QWidget *parent) :
     QMainWindow(parent),
@@ -152,14 +156,36 @@ void serial::PromptBoxOutputText(const QString &text){
 // 读取从自定义串口类获得的数据
 void serial::ReadUartData() {
   QByteArray read_data = uart_core_->UartBufferRead();
+  QByteArray display_read_data = read_data.replace(char(0), "[0]");
   //ui->recvTextEdit->moveCursor(QTextCursor::End);
-  QByteArray display_read_data = read_data.replace(char(0), "<NUL>");
-  qDebug() << display_read_data.length();
-  qDebug() << display_read_data;
-  if(ui->hexRecvCheckBox->checkState()){
-    ui->recvBrowser->append(display_read_data.toHex());
-  }else{
-    ui->recvBrowser->append(display_read_data);
+  if (!show_timestamp_) {
+    if(ui->hexRecvCheckBox->checkState()){
+      ui->recvBrowser->append(display_read_data.toHex());
+    } else {
+      ui->recvBrowser->append(display_read_data);
+    }
+    return;
+  }
+
+  // 获取当前时间戳
+  QDateTime currentDateTime = QDateTime::currentDateTime();
+  QString timestamp = currentDateTime.toString("yyyy-MM-dd hh:mm:ss") + " ";
+
+  if (ui->hexRecvCheckBox->checkState()) {
+    // 如果选中，显示十六进制数据
+    QString hexData;
+    for (int i = 0; i < display_read_data.size(); ++i) {
+      hexData += QString::number(static_cast<unsigned char>(display_read_data[i]), 16).rightJustified(2, '0') + " ";
+    }
+    ui->recvBrowser->append(timestamp + hexData);
+  } else {
+    // 否则，显示原始数据
+    QTextStream stream(display_read_data);
+    QString line;
+    while (!stream.atEnd()) {
+      line = stream.readLine();
+      ui->recvBrowser->append(timestamp + line);
+    }
   }
   rx_quantity_ += display_read_data.length();
   rx_display_->setText(tr("RX")+": "+QString::number(rx_quantity_,10));
@@ -187,6 +213,16 @@ void serial::on_actionPreferences_triggered(){
   QFont font = QFontDialog::getFont(&ok, this->font(), this);
   if (ok) {
     ui->recvBrowser->setFont(font);
+  }
+}
+
+void serial::on_actionShowTimestamp_triggered(){
+  show_timestamp_ = !show_timestamp_;
+  qDebug() << "on_actionShowTimestamp_triggered:" << show_timestamp_ << endl;
+  if (show_timestamp_) {
+    ui->recvBrowser->append("open show_timestamp");
+  } else {
+    ui->recvBrowser->append("close show_timestamp");
   }
 }
 

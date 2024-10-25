@@ -30,6 +30,7 @@ private slots:
   void on_clearTextButton_clicked();
   void on_actionExit_triggered();
   void on_actionPreferences_triggered();
+  void on_actionShowTimestamp_triggered();
   void on_openPortButton_3_clicked();
   void on_portComboBox_activated(const QString &arg1);
 
@@ -46,6 +47,7 @@ private:
   qint64 rx_quantity_ = 0;
   qint64 tx_quantity_ = 0;
   bool is_the_serial_port_open_ = false;
+  bool show_timestamp_ = false;
 };
 }
 #endif // SERIAL_H
