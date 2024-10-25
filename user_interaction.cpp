@@ -172,6 +172,8 @@ void serial::on_clearTextButton_clicked(){
   ui->recvBrowser->clear();
   ui->recvBrowser->moveCursor(QTextCursor::Start);
   ui->sendTextEdit->clear();
+  rx_display_->setText(tr("RX")+": 0");
+  tx_display_->setText((tr("TX") + ": 0"));
 }
 
 void serial::on_actionExit_triggered(){
