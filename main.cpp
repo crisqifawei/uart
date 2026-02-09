@@ -12,9 +12,6 @@ int main(int argc, char *argv[])
   a.installTranslator(&translator);
 
   UartNamespace::serial w;
-  w.setStyleSheet("QMainWindow { border: 1px solid black; }"
-                  "QMainWindow::separator { margin-left: 1px; margin-right: 1px; }"
-                  "QMainWindow::separator:hover { margin-left: 1px; margin-right: 1px; }");
   w.show();
 
   return a.exec();

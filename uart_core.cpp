@@ -59,7 +59,6 @@ bool Uartcore::open(QString serial_name, int baud_rate, int data_bit, int parity
     serial_port_->setFlowControl((QSerialPort::FlowControl)flow_control );
     //serial_port_->setReadBufferSize(0);//設置緩衝區大小為無窮大
     connect(serial_port_, SIGNAL(readyRead()), this, SLOT(ReadUpperCpuUartData()));
-    connect(serial_port_, SIGNAL(readyRead()), this, SIGNAL(UartDataReadReadySignal()));
 
     SaveFileInit(serial_name, UART_PATH_FILE);
 
@@ -116,11 +115,11 @@ void Uartcore::SaveUartReadDataToFile(const QByteArray data, size_t data_length)
 void Uartcore::ReadUpperCpuUartData() {
   const QByteArray data = serial_port_->readAll();
   size_t data_length = data.size();
-  qDebug()<<"+++++++++++++++++++++++++++++++++" << endl;
-  qDebug()<<"ReadUpperCpuUartData:" << data;
+  if (data_length == 0) return;
+  qDebug()<<"ReadUpperCpuUartData size:" << data_length;
   SaveUartReadDataToFile(data, data_length);
   UartBufferWrite(data);
-  emit operate(UART_DATA_READ_READY);
+  emit UartDataReadReadySignal();
 }
 
 void Uartcore::UartBufferWrite(QByteArray data) {

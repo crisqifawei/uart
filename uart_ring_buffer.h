@@ -11,15 +11,12 @@ public:
     explicit CharRingBuffer(int size) : buffer(size), head(0), tail(0), maxSize(size), count(0) {}
 
     bool write(const char* data, int dataSize) {
-      if (count >= maxSize) {
+      if (count + dataSize > maxSize) {
         return false;
       }
 
       for (int i = 0; i < dataSize; ++i) {
         buffer[tail] = data[i];
-#if DEBUG
-        qDebug() << "write:" << data[i];
-#endif
         tail = (tail + 1) % maxSize;
         ++count;
       }
@@ -35,9 +32,6 @@ public:
       int i;
       for (i = 0; i < dataSize && count > 0; ++i) {
         data[i] = buffer[head];
-#if DEBUG
-        qDebug() << "read:" << data[i];
-#endif
         head = (head + 1) % maxSize;
         --count;
       }

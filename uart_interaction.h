@@ -2,8 +2,11 @@
 #define SERIAL_H
 
 #include <QMainWindow>
+#include <QDockWidget>
+#include <QTimer>
 #include "uart_core.h"
 #include "qserialport.h"
+#include "custom_send_panel.h"
 
 namespace Ui {
 class serial;
@@ -17,6 +20,7 @@ class serial : public QMainWindow
   Q_OBJECT
 
   #define NO_SERIAL_PORT tr("No Available Serial Port")
+  #define APP_VERSION "V1.0.0"
 
 public:
   explicit serial(QWidget *parent = 0);
@@ -31,16 +35,24 @@ private slots:
   void on_actionExit_triggered();
   void on_actionPreferences_triggered();
   void on_actionShowTimestamp_triggered();
+  void on_actionAboutInfo_triggered();
+  void on_actionCustomSend_triggered();
+  void on_customSendButton_clicked();
+  void onCustomSendData(const QByteArray &data);
   void on_openPortButton_3_clicked();
   void on_portComboBox_activated(const QString &arg1);
 
   void on_send_lineEdit_returnPressed();
+  void onDisplayTimerTimeout();
+  void on_checkBox_3_stateChanged(int state);
+  void onAutoSendTimerTimeout();
 
 private:
   void PromptBoxOutputText(const QString &text);
   void StatusBarInitialization();
   std::string ExtractParentheses(const std::string& str);
   void UartShowWithTimestamp(QByteArray &display_read_data);
+  void DisplayBufferedData();
 
 private:
   Ui::serial *ui;
@@ -48,10 +60,16 @@ private:
   QLabel* rx_display_;
   QLabel* tx_display_;
   QLabel* connect_display_;
+  QLabel* serial_info_display_;
   qint64 rx_quantity_ = 0;
   qint64 tx_quantity_ = 0;
   bool is_the_serial_port_open_ = false;
-  bool show_timestamp_ = false;
+  bool show_timestamp_ = true;
+  QDockWidget *custom_send_dock_;
+  CustomSendPanel *custom_send_panel_;
+  QByteArray recv_buffer_;       // 接收数据聚合缓冲
+  QTimer *display_timer_;        // 显示定时器，聚合碎片数据
+  QTimer *auto_send_timer_;      // 定时自动发送定时器
 };
 }
 #endif // SERIAL_H

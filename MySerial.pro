@@ -12,19 +12,23 @@ CONFIG += c++11
 TARGET = UartDebugAssistant
 TEMPLATE = app
 
+win32: LIBS += -ldwmapi
+
 
 SOURCES += main.cpp\
     user_interaction.cpp \
     uart_setting.cpp \
     uart_core.cpp \
-    uart_read_work.cpp
+    uart_read_work.cpp \
+    custom_send_panel.cpp
 
 HEADERS  += \
     uart_core.h \
     uart_setting.h \
     uart_interaction.h \
     uart_read_work.h \
-    uart_ring_buffer.h
+    uart_ring_buffer.h \
+    custom_send_panel.h
 
 FORMS    += \
     uart_interface.ui \
