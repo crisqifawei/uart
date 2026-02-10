@@ -4,6 +4,9 @@
 #include <QMainWindow>
 #include <QDockWidget>
 #include <QTimer>
+#include <QFile>
+#include <QFileDialog>
+#include <QProgressBar>
 #include "uart_core.h"
 #include "qserialport.h"
 #include "custom_send_panel.h"
@@ -46,6 +49,8 @@ private slots:
   void onDisplayTimerTimeout();
   void on_checkBox_3_stateChanged(int state);
   void onAutoSendTimerTimeout();
+  void on_sendFileButton_clicked();
+  void onFileSendTimerTimeout();
 
 private:
   void PromptBoxOutputText(const QString &text);
@@ -70,6 +75,12 @@ private:
   QByteArray recv_buffer_;       // 接收数据聚合缓冲
   QTimer *display_timer_;        // 显示定时器，聚合碎片数据
   QTimer *auto_send_timer_;      // 定时自动发送定时器
+  // 文件发送相关
+  QFile *send_file_ = nullptr;
+  QTimer *file_send_timer_;      // 文件分包发送定时器
+  qint64 file_total_size_ = 0;
+  qint64 file_sent_size_ = 0;
+  bool is_sending_file_ = false;
 };
 }
 #endif // SERIAL_H

@@ -2,6 +2,7 @@
 #include <QDateTime>
 #include <QTextStream>
 #include <QMessageBox>
+#include <QFileInfo>
 #include "uart_interaction.h"
 #include "uart_setting.h"
 #include "ui_uart_interface.h"
@@ -89,6 +90,10 @@ serial::serial(QWidget *parent) :
   auto_send_timer_ = new QTimer(this);
   connect(auto_send_timer_, &QTimer::timeout, this, &serial::onAutoSendTimerTimeout);
 
+  // 初始化文件分包发送定时器
+  file_send_timer_ = new QTimer(this);
+  connect(file_send_timer_, &QTimer::timeout, this, &serial::onFileSendTimerTimeout);
+
   StatusBarInitialization();
 
   // 初始化自定义发送面板（DockWidget 停靠在右侧）
@@ -108,6 +113,11 @@ serial::serial(QWidget *parent) :
 }
 
 serial::~serial(){
+  if (send_file_) {
+    send_file_->close();
+    delete send_file_;
+    send_file_ = nullptr;
+  }
   uart_core_->UnInit();
   delete uart_core_;
   delete ui;
@@ -250,6 +260,19 @@ void serial::on_openPortButton_clicked() {
     // 关闭串口时停止定时发送
     if (auto_send_timer_->isActive()) {
       ui->checkBox_3->setChecked(false);
+    }
+    // 关闭串口时停止文件发送
+    if (is_sending_file_) {
+      file_send_timer_->stop();
+      is_sending_file_ = false;
+      if (send_file_) {
+        send_file_->close();
+        delete send_file_;
+        send_file_ = nullptr;
+      }
+      ui->sendFileButton->setText("Send File");
+      ui->fileSendProgressBar->setVisible(false);
+      ui->sendButton->setEnabled(true);
     }
   }
 }
@@ -485,6 +508,118 @@ void serial::on_openPortButton_3_clicked(){
   }
 
   ui->baudComboBox->setCurrentText(string_baud_rate) ;
+}
+
+void serial::on_sendFileButton_clicked() {
+  if (is_sending_file_) {
+    // 正在发送中，点击取消发送
+    file_send_timer_->stop();
+    is_sending_file_ = false;
+    if (send_file_) {
+      send_file_->close();
+      delete send_file_;
+      send_file_ = nullptr;
+    }
+    ui->sendFileButton->setText("Send File");
+    ui->fileInfoLabel->setText(QString::fromUtf8("文件发送已取消"));
+    ui->fileSendProgressBar->setVisible(false);
+    ui->sendButton->setEnabled(true);
+    return;
+  }
+
+  // 选择文件
+  QString filePath = QFileDialog::getOpenFileName(this,
+    QString::fromUtf8("选择要发送的文件"), "",
+    QString::fromUtf8("所有文件 (*.*)"));
+  if (filePath.isEmpty()) return;
+
+  if (!is_the_serial_port_open_) {
+    QMessageBox::warning(this, QString::fromUtf8("提示"),
+      QString::fromUtf8("串口未打开，无法发送文件"));
+    return;
+  }
+
+  send_file_ = new QFile(filePath, this);
+  if (!send_file_->open(QIODevice::ReadOnly)) {
+    QMessageBox::warning(this, QString::fromUtf8("错误"),
+      QString::fromUtf8("无法打开文件: ") + filePath);
+    delete send_file_;
+    send_file_ = nullptr;
+    return;
+  }
+
+  file_total_size_ = send_file_->size();
+  file_sent_size_ = 0;
+
+  // 显示文件信息
+  QString fileName = QFileInfo(filePath).fileName();
+  QString sizeStr;
+  if (file_total_size_ < 1024) {
+    sizeStr = QString::number(file_total_size_) + " B";
+  } else if (file_total_size_ < 1024 * 1024) {
+    sizeStr = QString::number(file_total_size_ / 1024.0, 'f', 2) + " KB";
+  } else {
+    sizeStr = QString::number(file_total_size_ / (1024.0 * 1024.0), 'f', 2) + " MB";
+  }
+  ui->fileInfoLabel->setText(QString::fromUtf8("文件: %1 (%2)").arg(fileName).arg(sizeStr));
+
+  // 显示进度条并开始发送
+  ui->fileSendProgressBar->setVisible(true);
+  ui->fileSendProgressBar->setValue(0);
+  ui->sendFileButton->setText("Cancel");
+  ui->sendButton->setEnabled(false);
+  is_sending_file_ = true;
+
+  // 使用定时器分包发送，每次发送一包后等 10ms，避免阻塞 UI
+  file_send_timer_->start(10);
+}
+
+void serial::onFileSendTimerTimeout() {
+  if (!send_file_ || !is_sending_file_) {
+    file_send_timer_->stop();
+    return;
+  }
+
+  if (!is_the_serial_port_open_) {
+    file_send_timer_->stop();
+    is_sending_file_ = false;
+    send_file_->close();
+    delete send_file_;
+    send_file_ = nullptr;
+    ui->sendFileButton->setText("Send File");
+    ui->fileInfoLabel->setText(QString::fromUtf8("串口已关闭，发送中断"));
+    ui->fileSendProgressBar->setVisible(false);
+    ui->sendButton->setEnabled(true);
+    return;
+  }
+
+  // 每次发送 512 字节
+  static const int CHUNK_SIZE = 512;
+  QByteArray chunk = send_file_->read(CHUNK_SIZE);
+
+  if (chunk.isEmpty()) {
+    // 文件发送完毕
+    file_send_timer_->stop();
+    is_sending_file_ = false;
+    send_file_->close();
+    delete send_file_;
+    send_file_ = nullptr;
+
+    ui->fileSendProgressBar->setValue(100);
+    ui->fileInfoLabel->setText(ui->fileInfoLabel->text() +
+      QString::fromUtf8(" - 发送完成"));
+    ui->sendFileButton->setText("Send File");
+    ui->sendButton->setEnabled(true);
+    return;
+  }
+
+  tx_quantity_ += chunk.length();
+  tx_display_->setText(tr("TX:") + QString::number(tx_quantity_, 10));
+  uart_core_->write(chunk);
+
+  file_sent_size_ += chunk.length();
+  int progress = static_cast<int>((file_sent_size_ * 100) / file_total_size_);
+  ui->fileSendProgressBar->setValue(progress);
 }
 
 void serial::on_portComboBox_activated(const QString &arg1){
