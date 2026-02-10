@@ -78,7 +78,7 @@ serial::serial(QWidget *parent) :
      ui->portComboBox->addItem(serialStrList[i]);
   }
 
-  ui->baudComboBox->setCurrentIndex(10);
+  ui->baudComboBox->setCurrentIndex(9); // 115200
   connect(uart_core_, SIGNAL(UartDataReadReadySignal()), this, SLOT(ReadUartData()));
 
   // 初始化显示定时器：聚合碎片数据，50ms 内的数据合并后一次性显示

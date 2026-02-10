@@ -68,6 +68,16 @@
          </property>
          <item>
           <property name="text">
+           <string>1200</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>2400</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
            <string>4800</string>
           </property>
          </item>
@@ -78,12 +88,22 @@
          </item>
          <item>
           <property name="text">
+           <string>14400</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
            <string>19200</string>
           </property>
          </item>
          <item>
           <property name="text">
            <string>38400</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>56000</string>
           </property>
          </item>
          <item>
@@ -103,7 +123,27 @@
          </item>
          <item>
           <property name="text">
+           <string>230400</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
            <string>256000</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>460800</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>500000</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>576000</string>
           </property>
          </item>
          <item>
@@ -119,6 +159,16 @@
          <item>
           <property name="text">
            <string>1500000</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>2000000</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>3000000</string>
           </property>
          </item>
         </widget>
