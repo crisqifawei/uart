@@ -23,7 +23,7 @@ class serial : public QMainWindow
   Q_OBJECT
 
   #define NO_SERIAL_PORT tr("No Available Serial Port")
-  #define APP_VERSION "V1.0.0"
+  #define APP_VERSION "V1.0.1"
 
 public:
   explicit serial(QWidget *parent = 0);
