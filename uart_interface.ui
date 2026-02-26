@@ -565,6 +565,7 @@ p, li { white-space: pre-wrap; }
     </property>
     <addaction name="actionPreferences"/>
     <addaction name="actionCustomSend"/>
+    <addaction name="actionWaveform"/>
     <addaction name="actionShowTimestamp"/>
     <addaction name="separator"/>
     <addaction name="actionExit"/>
@@ -625,6 +626,15 @@ p, li { white-space: pre-wrap; }
    </property>
    <property name="text">
     <string>ShowTimestamp</string>
+   </property>
+  </action>
+  <action name="actionWaveform">
+   <property name="icon">
+    <iconset resource="res.qrc">
+     <normaloff>:/logo/logo</normaloff>:/logo/logo</iconset>
+   </property>
+   <property name="text">
+    <string>Waveform Display</string>
    </property>
   </action>
  </widget>

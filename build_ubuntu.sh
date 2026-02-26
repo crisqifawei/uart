@@ -1,0 +1,61 @@
+#!/bin/bash
+# ============================================
+#  Ubuntu/Linux 构建脚本 - 串口调试助手
+#
+#  前置条件 (Ubuntu):
+#    sudo apt-get install qt5-default qtbase5-dev libqt5serialport5-dev
+#    或 Qt6:
+#    sudo apt-get install qt6-base-dev libqt6serialport6-dev qmake6
+#
+#  用法: chmod +x build_ubuntu.sh && ./build_ubuntu.sh
+# ============================================
+
+set -e
+
+BUILD_DIR="build-ubuntu-release"
+SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+echo "============================================"
+echo " Building UartDebugAssistant for Ubuntu/Linux"
+echo "============================================"
+
+# 自动检测 qmake
+QMAKE_CMD=""
+if command -v qmake &> /dev/null; then
+    QMAKE_CMD="qmake"
+elif command -v qmake6 &> /dev/null; then
+    QMAKE_CMD="qmake6"
+elif command -v qmake-qt5 &> /dev/null; then
+    QMAKE_CMD="qmake-qt5"
+else
+    echo "ERROR: qmake not found! Please install Qt development packages:"
+    echo "  Ubuntu/Debian: sudo apt-get install qt5-default qtbase5-dev libqt5serialport5-dev"
+    echo "  Or Qt6:        sudo apt-get install qt6-base-dev libqt6serialport6-dev qmake6"
+    exit 1
+fi
+
+echo "Using: $QMAKE_CMD"
+
+rm -rf "$BUILD_DIR"
+mkdir -p "$BUILD_DIR"
+cd "$BUILD_DIR"
+
+echo "[1/2] Running qmake..."
+$QMAKE_CMD "$SRC_DIR/MySerial.pro" CONFIG+=release
+
+echo "[2/2] Building..."
+NPROC=$(nproc 2>/dev/null || echo 4)
+make -j"$NPROC"
+
+echo ""
+echo "============================================"
+if [ -f "UartDebugAssistant" ]; then
+    echo " Build SUCCESS!"
+    echo " Output: $(pwd)/UartDebugAssistant"
+    echo ""
+    echo " 运行: ./UartDebugAssistant"
+    echo " 注意: 可能需要串口权限: sudo usermod -aG dialout \$USER"
+else
+    echo " WARNING: Executable not found, check build output."
+fi
+echo "============================================"

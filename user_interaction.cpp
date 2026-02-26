@@ -110,6 +110,16 @@ serial::serial(QWidget *parent) :
   connect(custom_send_dock_, &QDockWidget::visibilityChanged, [this](bool visible) {
     ui->customSendButton->setChecked(visible);
   });
+
+  // 初始化波形显示面板（DockWidget 停靠在底部）
+  waveform_panel_ = new WaveformPanel;
+  waveform_dock_ = new QDockWidget(QString::fromUtf8("波形显示"), this);
+  waveform_dock_->setWidget(waveform_panel_);
+  waveform_dock_->setAllowedAreas(Qt::BottomDockWidgetArea | Qt::TopDockWidgetArea | Qt::RightDockWidgetArea);
+  waveform_dock_->setMinimumHeight(250);
+  waveform_dock_->setMinimumWidth(400);
+  addDockWidget(Qt::BottomDockWidgetArea, waveform_dock_);
+  waveform_dock_->hide();
 }
 
 serial::~serial(){
@@ -362,6 +372,11 @@ void serial::DisplayBufferedData() {
   display_data = display_data.replace(char(0), "");
   if (display_data.isEmpty()) return;
 
+  // 将数据喂给波形面板
+  if (waveform_dock_->isVisible()) {
+    waveform_panel_->feedRawData(display_data);
+  }
+
   if (!show_timestamp_) {
     if (ui->hexRecvCheckBox->checkState()) {
       QString hexData;
@@ -466,6 +481,14 @@ void serial::on_actionCustomSend_triggered(){
     custom_send_dock_->hide();
   } else {
     custom_send_dock_->show();
+  }
+}
+
+void serial::on_actionWaveform_triggered(){
+  if (waveform_dock_->isVisible()) {
+    waveform_dock_->hide();
+  } else {
+    waveform_dock_->show();
   }
 }
 

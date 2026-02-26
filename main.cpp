@@ -2,7 +2,6 @@
 #include <QApplication>
 #include <QTranslator>
 #include <QtWidgets>
-#include <Windows.h>
 
 int main(int argc, char *argv[])
 {

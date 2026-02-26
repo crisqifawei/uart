@@ -10,6 +10,7 @@
 #include "uart_core.h"
 #include "qserialport.h"
 #include "custom_send_panel.h"
+#include "waveform_panel.h"
 
 namespace Ui {
 class serial;
@@ -23,7 +24,7 @@ class serial : public QMainWindow
   Q_OBJECT
 
   #define NO_SERIAL_PORT tr("No Available Serial Port")
-  #define APP_VERSION "V1.0.1"
+  #define APP_VERSION "V1.0.2"
 
 public:
   explicit serial(QWidget *parent = 0);
@@ -51,6 +52,7 @@ private slots:
   void onAutoSendTimerTimeout();
   void on_sendFileButton_clicked();
   void onFileSendTimerTimeout();
+  void on_actionWaveform_triggered();
 
 private:
   void PromptBoxOutputText(const QString &text);
@@ -72,6 +74,8 @@ private:
   bool show_timestamp_ = true;
   QDockWidget *custom_send_dock_;
   CustomSendPanel *custom_send_panel_;
+  QDockWidget *waveform_dock_;
+  WaveformPanel *waveform_panel_;
   QByteArray recv_buffer_;       // 接收数据聚合缓冲
   QTimer *display_timer_;        // 显示定时器，聚合碎片数据
   QTimer *auto_send_timer_;      // 定时自动发送定时器

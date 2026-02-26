@@ -12,7 +12,16 @@ CONFIG += c++11
 TARGET = UartDebugAssistant
 TEMPLATE = app
 
-win32: LIBS += -ldwmapi
+# Windows 特有配置
+win32 {
+    LIBS += -ldwmapi
+    RC_FILE = logo.rc
+}
+
+# Linux 特有配置
+unix:!macx {
+    # 如需 Linux 特有库可在此添加
+}
 
 
 SOURCES += main.cpp\
@@ -20,7 +29,8 @@ SOURCES += main.cpp\
     uart_setting.cpp \
     uart_core.cpp \
     uart_read_work.cpp \
-    custom_send_panel.cpp
+    custom_send_panel.cpp \
+    waveform_panel.cpp
 
 HEADERS  += \
     uart_core.h \
@@ -28,7 +38,8 @@ HEADERS  += \
     uart_interaction.h \
     uart_read_work.h \
     uart_ring_buffer.h \
-    custom_send_panel.h
+    custom_send_panel.h \
+    waveform_panel.h
 
 FORMS    += \
     uart_interface.ui \
@@ -39,8 +50,6 @@ TRANSLATIONS += \
 
 DISTFILES += \
         MySerial_zh_CN.qm
-
-RC_FILE = logo.rc
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin
