@@ -3,8 +3,17 @@
 #include <QTextStream>
 #include <cstdio>
 #include <QDir>
+#include <QFileInfo>
+#include <QRegularExpression>
+#include <QStandardPaths>
 
-QString UART_PATH_FILE = "./UartDebugFile";
+static QString defaultReceiveLogDirectory() {
+  QString basePath = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+  if (basePath.isEmpty()) basePath = QDir::homePath();
+  return QDir(basePath).absoluteFilePath("UartDebugAssistant/Logs");
+}
+
+QString UART_PATH_FILE = defaultReceiveLogDirectory();
 
 namespace UartNamespace {
 Uartcore::Uartcore(QObject *parent) : QObject(parent), ring_buffer_(UART_RING_BUFFER_SIZE){
@@ -51,27 +60,47 @@ void Uartcore::UnInit() {
 
 QStringList Uartcore::UartPortScan() {
   QStringList serial_list;
-  foreach(const QSerialPortInfo &info, QSerialPortInfo::availablePorts()){
-    qDebug() << info.description() + '(' + info.portName() + ')';
-    serial_list.append(info.description() + '(' + info.portName() + ')');
+  for (const QSerialPortInfo &info : QSerialPortInfo::availablePorts()) {
+#ifdef Q_OS_MACOS
+    if (info.portName().startsWith("tty.", Qt::CaseInsensitive)) continue;
+#endif
+    QString label = info.description().trimmed();
+    if (label.isEmpty()) label = info.portName();
+    const QString suffix = QString("(%1)").arg(info.portName());
+    if (!label.endsWith(suffix, Qt::CaseInsensitive)) label += suffix;
+    serial_list.append(label);
   }
   return serial_list;
 }
 
 bool Uartcore::open(QString serial_name, int baud_rate, int data_bit, int parity_bit, int stop_bit, int flow_control) {
-  if (!serial_port_) return false;
+  last_error_.clear();
+  if (!serial_port_) {
+    last_error_ = QString::fromUtf8("串口对象不可用");
+    return false;
+  }
   if (serial_port_->isOpen()) serial_port_->close();
 
   serial_port_->setPortName(serial_name);
-  if (!serial_port_->setBaudRate(baud_rate) ||
-      !serial_port_->setDataBits(static_cast<QSerialPort::DataBits>(data_bit)) ||
-      !serial_port_->setParity(static_cast<QSerialPort::Parity>(parity_bit)) ||
-      !serial_port_->setStopBits(static_cast<QSerialPort::StopBits>(stop_bit)) ||
-      !serial_port_->setFlowControl(static_cast<QSerialPort::FlowControl>(flow_control))) {
+  auto settingFailed = [this](const QString &setting) {
+    const QString detail = serial_port_->errorString();
+    last_error_ = QString::fromUtf8("不支持的串口参数：") + setting;
+    if (!detail.isEmpty()) last_error_ += QString::fromUtf8("（") + detail + QString::fromUtf8("）");
     return false;
-  }
+  };
+  if (!serial_port_->setBaudRate(baud_rate)) return settingFailed(QString::fromUtf8("波特率"));
+  if (!serial_port_->setDataBits(static_cast<QSerialPort::DataBits>(data_bit)))
+    return settingFailed(QString::fromUtf8("数据位"));
+  if (!serial_port_->setParity(static_cast<QSerialPort::Parity>(parity_bit)))
+    return settingFailed(QString::fromUtf8("校验位"));
+  if (!serial_port_->setStopBits(static_cast<QSerialPort::StopBits>(stop_bit)))
+    return settingFailed(QString::fromUtf8("停止位"));
+  if (!serial_port_->setFlowControl(static_cast<QSerialPort::FlowControl>(flow_control)))
+    return settingFailed(QString::fromUtf8("流控"));
 
   if (!serial_port_->open(QIODevice::ReadWrite)) {
+    last_error_ = serial_port_->errorString();
+    if (last_error_.isEmpty()) last_error_ = QString::fromUtf8("操作系统拒绝打开该串口");
     return false;
   }
 
@@ -80,28 +109,21 @@ bool Uartcore::open(QString serial_name, int baud_rate, int data_bit, int parity
   return true;
 }
 
-void Uartcore::SaveFileInit(QString serial_name, QString &folder_path) {
+void Uartcore::SaveFileInit(const QString &serial_name, const QString &folder_path) {
   if (save_file_.isOpen()) save_file_.close();
-  QDateTime currentDateTime = QDateTime::currentDateTime();
-  QString file_name = serial_name + "_" + currentDateTime.toString("yyyy-MM-dd-hh-mm-ss") + "_File.txt";
-  // 确保文件夹路径以斜杠开头和结尾
-  if (!folder_path.endsWith("/")) {
-    folder_path += "/";
-  }
 
-  // 构建完整的文件路径
-  QString filePath = folder_path + file_name;
-
-  // 确保文件夹存在，如果不存在则创建
+  QString safeSerialName = serial_name;
+  safeSerialName.replace(QRegularExpression("[\\\\/:*?\"<>|]"), "_");
+  const QString fileName = safeSerialName + "_" +
+      QDateTime::currentDateTime().toString("yyyy-MM-dd-hh-mm-ss") + "_File.txt";
   QDir dir(folder_path);
-  if (!dir.exists()) {
-    if (!dir.mkpath(".")) {
-      emit ReceiveLogErrorSignal(QString::fromUtf8("无法创建接收日志目录: ") + folder_path);
-      save_file_.setFileName(QString());
-      return;
-    }
+  if (!dir.exists() && !dir.mkpath(".")) {
+    emit ReceiveLogErrorSignal(
+        QString::fromUtf8("无法创建接收日志目录: ") + dir.absolutePath());
+    save_file_.setFileName(QString());
+    return;
   }
-  save_file_.setFileName("./" + filePath);
+  save_file_.setFileName(dir.absoluteFilePath(fileName));
 }
 
 void Uartcore::close() {
@@ -134,7 +156,17 @@ bool Uartcore::saveReceivedData() const {
 }
 
 QString Uartcore::receiveLogFilePath() const {
-  return save_file_.fileName();
+  if (save_file_.fileName().isEmpty()) return QString();
+  return QFileInfo(save_file_.fileName()).absoluteFilePath();
+}
+
+QString Uartcore::receiveLogDirectory() const {
+  if (!save_file_.fileName().isEmpty()) return QFileInfo(save_file_.fileName()).absolutePath();
+  return QDir(UART_PATH_FILE).absolutePath();
+}
+
+QString Uartcore::errorString() const {
+  return last_error_.isEmpty() ? QString::fromUtf8("未知错误") : last_error_;
 }
 
 bool Uartcore::setDataTerminalReady(bool enabled) {

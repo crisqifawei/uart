@@ -3,10 +3,10 @@
  <class>serial</class>
  <widget class="QMainWindow" name="serial">
   <property name="geometry">
-   <rect><x>0</x><y>0</y><width>1080</width><height>860</height></rect>
+   <rect><x>0</x><y>0</y><width>1080</width><height>640</height></rect>
   </property>
   <property name="minimumSize">
-   <size><width>900</width><height>650</height></size>
+   <size><width>720</width><height>420</height></size>
   </property>
   <property name="windowTitle">
    <string>串口调试助手</string>
@@ -23,8 +23,7 @@
     <property name="bottomMargin"><number>0</number></property>
     <item>
      <widget class="QFrame" name="topBar">
-      <property name="minimumSize"><size><width>0</width><height>47</height></size></property>
-      <property name="maximumSize"><size><width>16777215</width><height>47</height></size></property>
+      <property name="minimumSize"><size><width>0</width><height>44</height></size></property>
       <layout class="QHBoxLayout" name="topBarLayout">
        <property name="spacing"><number>16</number></property>
        <property name="leftMargin"><number>8</number></property>
@@ -52,10 +51,10 @@
        <property name="bottomMargin"><number>0</number></property>
        <item>
         <widget class="QScrollArea" name="sideScrollArea">
-         <property name="minimumSize"><size><width>282</width><height>0</height></size></property>
-         <property name="maximumSize"><size><width>282</width><height>16777215</height></size></property>
+         <property name="minimumSize"><size><width>240</width><height>0</height></size></property>
+         <property name="maximumSize"><size><width>320</width><height>16777215</height></size></property>
          <property name="frameShape"><enum>QFrame::NoFrame</enum></property>
-         <property name="horizontalScrollBarPolicy"><enum>Qt::ScrollBarAlwaysOff</enum></property>
+         <property name="horizontalScrollBarPolicy"><enum>Qt::ScrollBarAsNeeded</enum></property>
          <property name="verticalScrollBarPolicy"><enum>Qt::ScrollBarAsNeeded</enum></property>
          <property name="widgetResizable"><bool>true</bool></property>
          <widget class="QWidget" name="sideScrollContents">
@@ -67,8 +66,8 @@
            <property name="bottomMargin"><number>0</number></property>
            <item>
             <widget class="QFrame" name="sidePanel">
-             <property name="minimumSize"><size><width>270</width><height>0</height></size></property>
-             <property name="maximumSize"><size><width>270</width><height>16777215</height></size></property>
+             <property name="minimumSize"><size><width>230</width><height>0</height></size></property>
+             <property name="maximumSize"><size><width>300</width><height>16777215</height></size></property>
              <layout class="QVBoxLayout" name="sideLayout">
           <property name="spacing"><number>5</number></property>
           <property name="leftMargin"><number>0</number></property>
@@ -116,6 +115,8 @@
            </layout>
           </item>
           <item><widget class="QCheckBox" name="saveReceiveCheckBox"><property name="text"><string>将接收保存到文件</string></property></widget></item>
+          <item><widget class="QLabel" name="receiveLogPathLabel"><property name="text"><string>日志文件：未启用</string></property><property name="wordWrap"><bool>true</bool></property><property name="textInteractionFlags"><set>Qt::TextSelectableByMouse</set></property></widget></item>
+          <item><widget class="QPushButton" name="openLogFolderButton"><property name="text"><string>打开日志目录</string></property><property name="toolTip"><string>在资源管理器中打开接收日志所在目录</string></property></widget></item>
           <item><widget class="QCheckBox" name="hexRecvCheckBox"><property name="text"><string>十六进制显示</string></property></widget></item>
           <item>
            <layout class="QHBoxLayout" name="breakFrameLayout">
@@ -168,7 +169,7 @@
           </item>
           <item>
            <layout class="QHBoxLayout" name="sendDisplayLayout">
-            <item><widget class="QCheckBox" name="sendStringDisplayCheckBox"><property name="text"><string>显示发送字符串</string></property></widget></item>
+            <item><widget class="QCheckBox" name="sendStringDisplayCheckBox"><property name="text"><string>本地回显发送内容</string></property><property name="toolTip"><string>终端模式下在本地显示键盘输入；设备已开启回显时建议关闭</string></property></widget></item>
             <item><widget class="QComboBox" name="sendColorComboBox"><property name="maximumSize"><size><width>76</width><height>16777215</height></size></property><item><property name="text"><string>橙色</string></property></item><item><property name="text"><string>青色</string></property></item><item><property name="text"><string>粉色</string></property></item></widget></item>
            </layout>
           </item>
@@ -199,7 +200,22 @@
           <property name="topMargin"><number>0</number></property>
           <property name="rightMargin"><number>0</number></property>
           <property name="bottomMargin"><number>0</number></property>
-          <item><widget class="QTextBrowser" name="recvBrowser"><property name="font"><font><family>Consolas</family><pointsize>12</pointsize></font></property><property name="openExternalLinks"><bool>false</bool></property></widget></item>
+          <item><widget class="QTextBrowser" name="recvBrowser"><property name="font"><font><pointsize>12</pointsize></font></property><property name="openExternalLinks"><bool>false</bool></property></widget></item>
+          <item>
+           <widget class="QFrame" name="terminalSendFrame">
+            <property name="minimumSize"><size><width>0</width><height>58</height></size></property>
+            <layout class="QHBoxLayout" name="terminalSendLayout">
+             <property name="spacing"><number>8</number></property>
+             <property name="leftMargin"><number>10</number></property>
+             <property name="topMargin"><number>9</number></property>
+             <property name="rightMargin"><number>10</number></property>
+             <property name="bottomMargin"><number>9</number></property>
+             <item><widget class="QLabel" name="terminalSendLabel"><property name="text"><string>发送：</string></property></widget></item>
+             <item><widget class="QLineEdit" name="terminalSendEdit"><property name="minimumSize"><size><width>0</width><height>36</height></size></property><property name="placeholderText"><string>输入要发送的内容，按 Enter 或点击发送</string></property><property name="clearButtonEnabled"><bool>true</bool></property></widget></item>
+             <item><widget class="QPushButton" name="terminalSendButton"><property name="minimumSize"><size><width>88</width><height>36</height></size></property><property name="text"><string>发送</string></property><property name="toolTip"><string>发送输入框中的内容（Enter）</string></property></widget></item>
+            </layout>
+           </widget>
+          </item>
          </layout>
         </widget>
        </item>

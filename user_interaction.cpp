@@ -1,4 +1,5 @@
 #include <QFontDialog>
+#include <QFontDatabase>
 #include <QDateTime>
 #include <QTextStream>
 #include <QMessageBox>
@@ -9,6 +10,12 @@
 #include <QClipboard>
 #include <QTextCursor>
 #include <QIntValidator>
+#include <QDesktopServices>
+#include <QUrl>
+#include <QDir>
+#include <QTextBlock>
+#include <QScreen>
+#include <QWindow>
 #include "uart_interaction.h"
 #include "ui_uart_interface.h"
 
@@ -24,14 +31,21 @@ serial::serial(QWidget *parent) :
     ui(new Ui::serial),
     settings_("QtSerial", "UartDebugAssistant"){
   ui->setupUi(this);
+  terminal_decoder_ = QTextCodec::codecForLocale()->makeDecoder();
   setWindowTitle(QString::fromUtf8("串口调试助手"));
   setWindowIcon(QIcon(":/logo/logo"));
+
+  QFont terminalFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+  terminalFont.setPointSize(12);
+  const QString savedTerminalFont = settings_.value("terminalFont").toString();
+  if (!savedTerminalFont.isEmpty()) terminalFont.fromString(savedTerminalFont);
+  ui->recvBrowser->setFont(terminalFont);
+  ui->terminalSendEdit->setFont(terminalFont);
 
   setStyleSheet(QString::fromUtf8(R"QSS(
     QMainWindow, QWidget#centralWidget, QWidget#contentWidget {
       background: #1d2430;
       color: #d4d7dd;
-      font-family: "Microsoft YaHei UI", "Microsoft YaHei";
       font-size: 14px;
     }
     QFrame#topBar {
@@ -46,6 +60,14 @@ serial::serial(QWidget *parent) :
     QLabel { color: #d4d7dd; background: transparent; }
     QLabel#receiveTitle, QLabel#sendTitle { color: #f0f1f3; font-size: 15px; }
     QLabel#fileInfoLabel { color: #7ed7f5; font-size: 12px; }
+    QLabel#receiveLogPathLabel {
+      color: #8eddf6; background: #171d26; border: 1px solid #394657;
+      border-radius: 4px; padding: 6px; font-size: 11px;
+    }
+    QPushButton#openLogFolderButton {
+      color: #65d4f4; background: #252e3a; border: 1px solid #465466;
+      min-height: 27px;
+    }
     QComboBox, QLineEdit {
       min-height: 27px;
       background: #2c3340;
@@ -109,6 +131,20 @@ serial::serial(QWidget *parent) :
       padding: 11px;
       selection-background-color: #176aa0;
     }
+    QFrame#terminalSendFrame { background: #202731; border-top: 1px solid #39414e; }
+    QLabel#terminalSendLabel { color: #eef1f5; font-size: 15px; font-weight: bold; }
+    QLineEdit#terminalSendEdit {
+      min-height: 34px; background: #171d26; color: #f0f2f5;
+      border: 1px solid #4a5668; border-radius: 5px; padding: 0 12px;
+      font-size: 14px;
+    }
+    QLineEdit#terminalSendEdit:focus { border: 1px solid #45c7fa; }
+    QPushButton#terminalSendButton {
+      min-width: 86px; min-height: 34px; background: #078a0b; color: white;
+      border: 1px solid #0aa512; border-radius: 5px; font-size: 15px; font-weight: bold;
+    }
+    QPushButton#terminalSendButton:hover { background: #0aa512; }
+    QPushButton#terminalSendButton:pressed { background: #067309; }
     QScrollBar:vertical { background: #242a35; width: 12px; margin: 0; }
     QScrollBar::handle:vertical { background: #8b929d; min-height: 28px; border-radius: 5px; margin: 2px; }
     QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
@@ -127,13 +163,13 @@ serial::serial(QWidget *parent) :
   DwmSetWindowAttribute(hwnd, 36, &textColor, sizeof(textColor));
 #endif
 
-  uart_core_ = new Uartcore;
+  uart_core_ = new Uartcore(this);
+  refreshPortList();
 
-  QStringList serialStrList;
-  serialStrList = uart_core_->UartPortScan();
-  for (int i=0; i<serialStrList.size(); i++) {
-     ui->portComboBox->addItem(serialStrList[i]);
-  }
+#if !defined(Q_OS_WIN)
+  const int oneAndHalfStopIndex = ui->stopBitsComboBox->findText("1.5");
+  if (oneAndHalfStopIndex >= 0) ui->stopBitsComboBox->removeItem(oneAndHalfStopIndex);
+#endif
 
   ui->baudComboBox->setCurrentIndex(9); // 115200
   connect(uart_core_, &Uartcore::UartDataReadReadySignal,
@@ -214,8 +250,10 @@ serial::serial(QWidget *parent) :
   custom_send_dock_ = new QDockWidget(QString::fromUtf8("扩展命令"), this);
   custom_send_dock_->setWidget(custom_send_panel_);
   custom_send_dock_->setAllowedAreas(Qt::RightDockWidgetArea | Qt::BottomDockWidgetArea);
-  custom_send_dock_->setMinimumWidth(420);
-  addDockWidget(Qt::RightDockWidgetArea, custom_send_dock_);
+  const QScreen *initialScreen = QGuiApplication::primaryScreen();
+  const bool compactScreen = initialScreen && initialScreen->availableGeometry().width() < 1200;
+  addDockWidget(compactScreen ? Qt::BottomDockWidgetArea : Qt::RightDockWidgetArea,
+                custom_send_dock_);
   custom_send_dock_->hide();
   connect(custom_send_panel_, &CustomSendPanel::sendData, this, &serial::onCustomSendData);
   connect(custom_send_dock_, &QDockWidget::visibilityChanged, [this](bool visible) {
@@ -226,17 +264,39 @@ serial::serial(QWidget *parent) :
   waveform_dock_ = new QDockWidget(QString::fromUtf8("波形显示"), this);
   waveform_dock_->setWidget(waveform_panel_);
   waveform_dock_->setAllowedAreas(Qt::BottomDockWidgetArea | Qt::TopDockWidgetArea | Qt::RightDockWidgetArea);
-  waveform_dock_->setMinimumHeight(250);
-  waveform_dock_->setMinimumWidth(400);
   addDockWidget(Qt::BottomDockWidgetArea, waveform_dock_);
   waveform_dock_->hide();
 
   setupFunctionalConnections();
   restoreFavoriteSettings();
   updateTimestampMode();
+  updateTerminalModeUi();
   uart_core_->setSaveReceivedData(ui->saveReceiveCheckBox->isChecked());
+  updateReceiveLogUi();
   serial_monitor_timer_->start();
+
+  QScreen *screen = QGuiApplication::primaryScreen();
+  if (screen) {
+    const QRect available = screen->availableGeometry();
+    setMinimumSize(qMin(720, qMax(360, available.width() - 32)),
+                   qMin(420, qMax(320, available.height() - 32)));
+    const QByteArray savedGeometry = settings_.value("window/geometry").toByteArray();
+    if (savedGeometry.isEmpty()) {
+      resize(qMin(1080, available.width() * 9 / 10),
+             qMin(640, available.height() * 9 / 10));
+      move(available.center() - rect().center());
+    } else {
+      restoreGeometry(savedGeometry);
+    }
+    fitWindowToAvailableScreen(screen);
+  }
+
   QTimer::singleShot(0, this, [this]() {
+    if (windowHandle()) {
+      connect(windowHandle(), &QWindow::screenChanged, this,
+              [this](QScreen *newScreen) { fitWindowToAvailableScreen(newScreen); });
+    }
+    fitWindowToAvailableScreen();
     if (ui->autoOpenCheckBox->isChecked()) attemptAutomaticOpen();
   });
 }
@@ -255,6 +315,8 @@ void serial::setupFunctionalConnections() {
   disconnect(ui->customSendButton, nullptr, this, nullptr);
   disconnect(ui->sendFileButton, nullptr, this, nullptr);
   disconnect(ui->sendButton, nullptr, this, nullptr);
+  disconnect(ui->terminalSendButton, nullptr, this, nullptr);
+  disconnect(ui->openLogFolderButton, nullptr, this, nullptr);
 
   connect(ui->fontToolButton, &QToolButton::clicked,
           this, &serial::on_actionPreferences_triggered);
@@ -265,7 +327,7 @@ void serial::setupFunctionalConnections() {
   connect(ui->helpToolButton, &QToolButton::clicked, this, [this]() {
     QMessageBox::information(this, QString::fromUtf8("使用帮助"), QString::fromUtf8(
       "<b>串口操作</b><br>选择端口和参数后点击打开；DTR/RTS 可直接控制输出线路，RI/DSR/CTS 显示输入线路状态。<br><br>"
-      "<b>终端模式</b><br>在右侧终端区域点击后直接输入，按 Enter 发送一帧；可选择 HEX、校验脚本和行结束符。<br><br>"
+      "<b>发送数据</b><br>普通模式：在右侧底部发送框输入并按 Enter 或点击“发送”。终端模式：发送框自动隐藏，点击终端后直接键盘输入并按 Enter。<br><br>"
       "<b>自动断帧</b><br>接收数据在指定的静默时间后作为一帧显示并计数。<br><br>"
       "<b>自动功能</b><br>自动打开串口用于启动后或设备出现时建立连接；自动重连只用于异常断开后恢复连接。"));
   });
@@ -285,6 +347,12 @@ void serial::setupFunctionalConnections() {
           this, &serial::on_sendFileButton_clicked);
   connect(ui->sendButton, &QPushButton::clicked,
           this, &serial::on_sendButton_clicked);
+  connect(ui->terminalSendButton, &QPushButton::clicked,
+          this, &serial::sendVisibleTerminalInput);
+  connect(ui->terminalSendEdit, &QLineEdit::returnPressed,
+          this, &serial::sendVisibleTerminalInput);
+  connect(ui->openLogFolderButton, &QPushButton::clicked,
+          this, &serial::openReceiveLogDirectory);
 
   auto setupCollapse = [this](QToolButton *button, const QList<QWidget *> &widgets) {
     connect(button, &QToolButton::clicked, this, [button, widgets]() {
@@ -303,8 +371,10 @@ void serial::setupFunctionalConnections() {
 
   connect(ui->saveReceiveCheckBox, &QCheckBox::toggled, this, [this](bool enabled) {
     uart_core_->setSaveReceivedData(enabled);
+    updateReceiveLogUi();
     if (enabled && is_the_serial_port_open_) {
-      PromptBoxOutputText(QString::fromUtf8("接收数据将保存到: ") + uart_core_->receiveLogFilePath());
+      ui->statusBar->showMessage(
+          QString::fromUtf8("接收日志已启用：") + uart_core_->receiveLogFilePath(), 5000);
     }
   });
   connect(ui->breakFrameCheckBox, &QCheckBox::toggled, this, [this](bool enabled) {
@@ -367,12 +437,24 @@ void serial::setupFunctionalConnections() {
   });
   connect(ui->sendStringDisplayCheckBox, &QCheckBox::toggled,
           ui->sendColorComboBox, &QComboBox::setEnabled);
+  connect(ui->checkBox_5, &QCheckBox::toggled, this, [this](bool) {
+    terminal_input_text_.clear();
+    terminal_escape_buffer_.clear();
+    delete terminal_decoder_;
+    terminal_decoder_ = QTextCodec::codecForLocale()->makeDecoder();
+    terminal_overwrite_mode_ = false;
+    updateTerminalModeUi();
+  });
+  connect(ui->hexSendCheckBox, &QCheckBox::toggled, this, [this](bool enabled) {
+    ui->terminalSendEdit->setPlaceholderText(
+        enabled ? QString::fromUtf8("输入 HEX 字节，例如 AA 55 或 AA55，按 Enter 发送")
+                : QString::fromUtf8("输入要发送的内容，按 Enter 或点击发送"));
+  });
   connect(ui->autoOpenCheckBox, &QCheckBox::toggled, this, [this](bool enabled) {
     auto_open_pending_ = enabled && !is_the_serial_port_open_;
     if (auto_open_pending_) {
       last_port_display_ = ui->portComboBox->currentText();
-      const std::string selectedName = ExtractParentheses(last_port_display_.toStdString());
-      if (selectedName != "NULL") last_port_name_ = QString::fromStdString(selectedName);
+      last_port_name_ = selectedPortName();
       attemptAutomaticOpen();
     } else if (!reconnect_pending_) {
       reconnect_timer_->stop();
@@ -407,17 +489,12 @@ bool serial::eventFilter(QObject *watched, QEvent *event) {
     return QMainWindow::eventFilter(watched, event);
   }
 
-  auto appendTerminalText = [this](const QString &text) {
-    if (text.isEmpty()) return;
-    terminal_input_text_.append(text);
-    ui->recvBrowser->moveCursor(QTextCursor::End);
-    ui->recvBrowser->insertPlainText(text);
-  };
-
   if (event->type() == QEvent::InputMethod) {
     QInputMethodEvent *inputEvent = static_cast<QInputMethodEvent *>(event);
-    appendTerminalText(inputEvent->commitString());
-    return !inputEvent->commitString().isEmpty();
+    const QString text = inputEvent->commitString();
+    if (text.isEmpty()) return false;
+    sendTerminalBytes(text.toLocal8Bit(), text);
+    return true;
   }
 
   if (event->type() != QEvent::KeyPress) {
@@ -425,44 +502,67 @@ bool serial::eventFilter(QObject *watched, QEvent *event) {
   }
 
   QKeyEvent *keyEvent = static_cast<QKeyEvent *>(event);
-  if (keyEvent->matches(QKeySequence::Copy) ||
-      keyEvent->matches(QKeySequence::SelectAll)) {
+  const Qt::KeyboardModifiers modifiers = keyEvent->modifiers();
+  if (keyEvent->matches(QKeySequence::Copy) && ui->recvBrowser->textCursor().hasSelection()) {
+    return QMainWindow::eventFilter(watched, event);
+  }
+  if (keyEvent->matches(QKeySequence::SelectAll)) {
     return QMainWindow::eventFilter(watched, event);
   }
   if (keyEvent->matches(QKeySequence::Paste)) {
-    appendTerminalText(QApplication::clipboard()->text());
+    const QString text = QApplication::clipboard()->text();
+    if (!text.isEmpty()) sendTerminalBytes(text.toLocal8Bit(), text);
     return true;
   }
 
   if (keyEvent->key() == Qt::Key_Return || keyEvent->key() == Qt::Key_Enter) {
-    QByteArray data = terminal_input_text_.toLocal8Bit();
-    if (ui->hexSendCheckBox->isChecked() && !terminal_input_text_.trimmed().isEmpty()) {
-      data = uart_core_->HexStringToByteArray(terminal_input_text_);
-      if (data.isEmpty()) return true;
-    }
-    if (data.isEmpty() && lineEndingBytes().isEmpty()) return true;
-    if (sendPayload(data, true, true, true, false)) {
-      terminal_input_text_.clear();
-      ui->recvBrowser->moveCursor(QTextCursor::End);
-      ui->recvBrowser->insertPlainText("\n");
+    const QByteArray ending = lineEndingBytes();
+    if (ending.isEmpty()) {
+      ui->statusBar->showMessage(
+          QString::fromUtf8("终端行结束符为 None，Enter 未发送数据"), 2500);
+    } else {
+      sendTerminalBytes(ending, "\n");
     }
     return true;
   }
 
   if (keyEvent->key() == Qt::Key_Backspace) {
-    if (!terminal_input_text_.isEmpty()) {
-      terminal_input_text_.chop(1);
+    if (sendTerminalBytes(QByteArray(1, static_cast<char>(0x7f))) &&
+        ui->sendStringDisplayCheckBox->isChecked()) {
       ui->recvBrowser->moveCursor(QTextCursor::End);
       QTextCursor cursor = ui->recvBrowser->textCursor();
-      cursor.deletePreviousChar();
+      if (cursor.positionInBlock() > 0) cursor.deletePreviousChar();
       ui->recvBrowser->setTextCursor(cursor);
     }
     return true;
   }
 
-  const Qt::KeyboardModifiers blocked = Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier;
-  if (!(keyEvent->modifiers() & blocked) && !keyEvent->text().isEmpty()) {
-    appendTerminalText(keyEvent->text());
+  QByteArray special;
+  switch (keyEvent->key()) {
+    case Qt::Key_Up: special = "\x1b[A"; break;
+    case Qt::Key_Down: special = "\x1b[B"; break;
+    case Qt::Key_Right: special = "\x1b[C"; break;
+    case Qt::Key_Left: special = "\x1b[D"; break;
+    case Qt::Key_Home: special = "\x1b[H"; break;
+    case Qt::Key_End: special = "\x1b[F"; break;
+    case Qt::Key_Delete: special = "\x1b[3~"; break;
+    case Qt::Key_Escape: special = "\x1b"; break;
+    default: break;
+  }
+  if (!special.isEmpty()) {
+    sendTerminalBytes(special);
+    return true;
+  }
+
+  if ((modifiers & Qt::ControlModifier) &&
+      keyEvent->key() >= Qt::Key_A && keyEvent->key() <= Qt::Key_Z) {
+    const char control = static_cast<char>(keyEvent->key() - Qt::Key_A + 1);
+    sendTerminalBytes(QByteArray(1, control));
+    return true;
+  }
+
+  if (!(modifiers & (Qt::AltModifier | Qt::MetaModifier)) && !keyEvent->text().isEmpty()) {
+    sendTerminalBytes(keyEvent->text().toLocal8Bit(), keyEvent->text());
     return true;
   }
   return QMainWindow::eventFilter(watched, event);
@@ -470,11 +570,226 @@ bool serial::eventFilter(QObject *watched, QEvent *event) {
 
 void serial::updateTimestampMode() {
   show_timestamp_ = ui->receiveScriptComboBox->currentText() == "Add Timestamp";
-  ui->receiveScriptEditButton->setEnabled(show_timestamp_);
+  const bool normalMode = !ui->checkBox_5->isChecked();
+  ui->receiveScriptComboBox->setEnabled(normalMode);
+  ui->receiveScriptEditButton->setEnabled(normalMode && show_timestamp_);
+}
+
+void serial::updateTerminalModeUi() {
+  const bool terminalMode = ui->checkBox_5->isChecked();
+  ui->terminalSendFrame->setVisible(!terminalMode);
+  ui->hexRecvCheckBox->setEnabled(!terminalMode);
+  ui->breakFrameCheckBox->setEnabled(!terminalMode);
+  ui->breakFrameLineEdit->setEnabled(!terminalMode && ui->breakFrameCheckBox->isChecked());
+  ui->breakMsLabel->setEnabled(!terminalMode && ui->breakFrameCheckBox->isChecked());
+  ui->receiveScriptLabel->setEnabled(!terminalMode);
+  ui->receiveScriptComboBox->setEnabled(!terminalMode);
+  ui->receiveScriptEditButton->setEnabled(!terminalMode && show_timestamp_);
+  ui->hexSendCheckBox->setEnabled(!terminalMode);
+  ui->sendScriptLabel->setEnabled(!terminalMode);
+  ui->sendScriptComboBox->setEnabled(!terminalMode);
+  ui->sendButton->setEnabled(!terminalMode);
+
+  if (terminalMode) {
+    ui->recvBrowser->setToolTip(QString::fromUtf8(
+        "终端模式：点击此处后直接键盘输入；字符会立即发往串口，Enter 发送所选行结束符"));
+    ui->recvBrowser->setFocus();
+    ui->statusBar->showMessage(
+        QString::fromUtf8("终端模式：点击右侧终端直接输入，发送框已隐藏"), 3000);
+  } else {
+    ui->recvBrowser->setToolTip(QString());
+    ui->terminalSendEdit->setFocus();
+  }
+}
+
+void serial::updateReceiveLogUi() {
+  const bool enabled = ui->saveReceiveCheckBox->isChecked();
+  const QString path = uart_core_->receiveLogFilePath();
+  if (!enabled) {
+    ui->receiveLogPathLabel->setText(QString::fromUtf8("日志文件：未启用"));
+    ui->receiveLogPathLabel->setToolTip(QString());
+    setWindowTitle(QString::fromUtf8("串口调试助手"));
+    return;
+  }
+
+  if (path.isEmpty()) {
+    const QString directory = uart_core_->receiveLogDirectory();
+    ui->receiveLogPathLabel->setText(
+        QString::fromUtf8("日志目录：\n") + directory +
+        QString::fromUtf8("\n打开串口后自动创建文件"));
+    ui->receiveLogPathLabel->setToolTip(directory);
+    setWindowTitle(QString::fromUtf8("串口调试助手 — 日志待创建"));
+    return;
+  }
+
+  ui->receiveLogPathLabel->setText(QString::fromUtf8("日志文件：\n") + path);
+  ui->receiveLogPathLabel->setToolTip(path);
+  setWindowTitle(QString::fromUtf8("串口调试助手 — 日志：") + QFileInfo(path).fileName());
+}
+
+void serial::openReceiveLogDirectory() {
+  const QString directoryPath = uart_core_->receiveLogDirectory();
+  QDir directory(directoryPath);
+  if (!directory.exists() && !QDir().mkpath(directoryPath)) {
+    QMessageBox::warning(this, QString::fromUtf8("接收日志"),
+                         QString::fromUtf8("无法创建日志目录：") + directoryPath);
+    return;
+  }
+  if (!QDesktopServices::openUrl(QUrl::fromLocalFile(directory.absolutePath()))) {
+    QMessageBox::warning(this, QString::fromUtf8("接收日志"),
+                         QString::fromUtf8("无法打开日志目录：") + directory.absolutePath());
+  }
+}
+
+QByteArray serial::filterTerminalControlSequences(const QByteArray &data) {
+  const QByteArray input = terminal_escape_buffer_ + data;
+  terminal_escape_buffer_.clear();
+  QByteArray output;
+  output.reserve(input.size());
+
+  int index = 0;
+  while (index < input.size()) {
+    const unsigned char value = static_cast<unsigned char>(input[index]);
+    if (value == 0x1b) {
+      if (index + 1 >= input.size()) {
+        terminal_escape_buffer_ = input.mid(index);
+        break;
+      }
+      const unsigned char type = static_cast<unsigned char>(input[index + 1]);
+      if (type == '[') {
+        int end = index + 2;
+        while (end < input.size()) {
+          const unsigned char current = static_cast<unsigned char>(input[end]);
+          if (current >= 0x40 && current <= 0x7e) break;
+          ++end;
+        }
+        if (end >= input.size()) {
+          terminal_escape_buffer_ = input.mid(index);
+          break;
+        }
+        index = end + 1;
+        continue;
+      }
+      if (type == ']') {
+        int end = index + 2;
+        bool complete = false;
+        while (end < input.size()) {
+          const unsigned char current = static_cast<unsigned char>(input[end]);
+          if (current == 0x07) {
+            ++end;
+            complete = true;
+            break;
+          }
+          if (current == 0x1b && end + 1 < input.size() && input[end + 1] == '\\') {
+            end += 2;
+            complete = true;
+            break;
+          }
+          ++end;
+        }
+        if (!complete) {
+          terminal_escape_buffer_ = input.mid(index);
+          break;
+        }
+        index = end;
+        continue;
+      }
+      index += 2;
+      continue;
+    }
+    if (value == 0x9b) {
+      int end = index + 1;
+      while (end < input.size()) {
+        const unsigned char current = static_cast<unsigned char>(input[end]);
+        if (current >= 0x40 && current <= 0x7e) break;
+        ++end;
+      }
+      if (end >= input.size()) {
+        terminal_escape_buffer_ = input.mid(index);
+        break;
+      }
+      index = end + 1;
+      continue;
+    }
+    if (value != 0x00 && value != 0x07) output.append(input[index]);
+    ++index;
+  }
+  return output;
+}
+
+void serial::displayTerminalData(const QByteArray &data) {
+  const QByteArray filtered = filterTerminalControlSequences(data);
+  const QString text = terminal_decoder_
+      ? terminal_decoder_->toUnicode(filtered)
+      : QString::fromLocal8Bit(filtered);
+  if (text.isEmpty()) return;
+
+  QTextCursor cursor(ui->recvBrowser->document());
+  cursor.movePosition(QTextCursor::End);
+  for (int index = 0; index < text.size(); ++index) {
+    const QChar character = text[index];
+    if (character == '\r') {
+      if (index + 1 < text.size() && text[index + 1] == '\n') {
+        cursor.movePosition(QTextCursor::EndOfBlock);
+        cursor.insertBlock();
+        ++index;
+        terminal_overwrite_mode_ = false;
+      } else {
+        cursor.movePosition(QTextCursor::StartOfBlock);
+        terminal_overwrite_mode_ = true;
+      }
+      continue;
+    }
+    if (character == '\n') {
+      cursor.movePosition(QTextCursor::EndOfBlock);
+      cursor.insertBlock();
+      terminal_overwrite_mode_ = false;
+      continue;
+    }
+    if (character == '\b' || character.unicode() == 0x7f) {
+      if (cursor.positionInBlock() > 0) cursor.deletePreviousChar();
+      terminal_overwrite_mode_ = false;
+      continue;
+    }
+    if (character == '\t') {
+      cursor.insertText("    ");
+      terminal_overwrite_mode_ = false;
+      continue;
+    }
+    if (character.unicode() < 0x20) continue;
+
+    if (terminal_overwrite_mode_ &&
+        cursor.positionInBlock() < cursor.block().length() - 1) {
+      cursor.movePosition(QTextCursor::NextCharacter, QTextCursor::KeepAnchor);
+    }
+    cursor.insertText(character);
+  }
+  ui->recvBrowser->setTextCursor(cursor);
+  ui->recvBrowser->ensureCursorVisible();
+}
+
+bool serial::sendTerminalBytes(const QByteArray &data, const QString &localEcho) {
+  if (data.isEmpty()) return false;
+  if (!is_the_serial_port_open_ || !uart_core_->isOpen()) {
+    ui->statusBar->showMessage(QString::fromUtf8("请先打开串口，再使用终端输入"), 2500);
+    return false;
+  }
+  if (is_sending_file_) {
+    ui->statusBar->showMessage(QString::fromUtf8("文件发送期间不能使用终端输入"), 2500);
+    return false;
+  }
+  if (!sendPayload(data, false, false, false, false)) return false;
+
+  if (ui->sendStringDisplayCheckBox->isChecked() && !localEcho.isEmpty()) {
+    ui->recvBrowser->moveCursor(QTextCursor::End);
+    ui->recvBrowser->insertPlainText(localEcho);
+    ui->recvBrowser->ensureCursorVisible();
+  }
+  return true;
 }
 
 QByteArray serial::lineEndingBytes() const {
-  if (!ui->checkBox_5->isChecked() || terminal_line_ending_ == "None") return QByteArray();
+  if (terminal_line_ending_ == "None") return QByteArray();
   if (terminal_line_ending_ == "LF") return QByteArray("\n");
   if (terminal_line_ending_ == "CR") return QByteArray("\r");
   return QByteArray("\r\n");
@@ -494,6 +809,36 @@ QByteArray serial::applySendScript(const QByteArray &data) const {
     result.append(static_cast<char>(value));
   }
   return result;
+}
+
+void serial::sendVisibleTerminalInput() {
+  const QString input = ui->terminalSendEdit->text();
+  QByteArray data;
+  if (ui->hexSendCheckBox->isChecked()) {
+    if (!input.trimmed().isEmpty()) {
+      data = uart_core_->HexStringToByteArray(input);
+      if (data.isEmpty()) {
+        ui->terminalSendEdit->setFocus();
+        return;
+      }
+    }
+  } else {
+    data = input.toLocal8Bit();
+  }
+
+  const int outputSize = applySendScript(data).size() + lineEndingBytes().size();
+  if (!sendPayload(data, true, true, true, true)) {
+    ui->statusBar->showMessage(
+        is_the_serial_port_open_ ? QString::fromUtf8("发送失败，请检查输入内容和串口状态")
+                                 : QString::fromUtf8("请先打开串口，再发送数据"), 3000);
+    ui->terminalSendEdit->setFocus();
+    return;
+  }
+
+  ui->terminalSendEdit->clear();
+  ui->terminalSendEdit->setFocus();
+  ui->statusBar->showMessage(
+      QString::fromUtf8("发送成功，共 %1 字节").arg(outputSize), 2500);
 }
 
 bool serial::sendPayload(const QByteArray &data, bool applyScript, bool appendLineEnding,
@@ -570,6 +915,10 @@ void serial::finishFileSend(const QString &status, bool completed) {
 }
 
 serial::~serial(){
+  settings_.setValue("window/geometry", saveGeometry());
+  settings_.sync();
+  delete terminal_decoder_;
+  terminal_decoder_ = nullptr;
   if (send_file_) {
     send_file_->close();
     delete send_file_;
@@ -578,6 +927,29 @@ serial::~serial(){
   uart_core_->UnInit();
   delete uart_core_;
   delete ui;
+}
+
+void serial::fitWindowToAvailableScreen(QScreen *targetScreen) {
+  if (!targetScreen) {
+    targetScreen = QGuiApplication::screenAt(frameGeometry().center());
+    if (!targetScreen) targetScreen = QGuiApplication::primaryScreen();
+  }
+  if (!targetScreen) return;
+
+  const QRect available = targetScreen->availableGeometry();
+  setMinimumSize(qMin(720, qMax(360, available.width() - 32)),
+                 qMin(420, qMax(320, available.height() - 32)));
+
+  const int targetWidth = qMin(width(), qMax(minimumWidth(), available.width() - 16));
+  const int targetHeight = qMin(height(), qMax(minimumHeight(), available.height() - 16));
+  if (targetWidth != width() || targetHeight != height()) resize(targetWidth, targetHeight);
+
+  const QRect frame = frameGeometry();
+  const int frameX = qBound(available.left(), frame.left(),
+                            qMax(available.left(), available.right() - frame.width() + 1));
+  const int frameY = qBound(available.top(), frame.top(),
+                            qMax(available.top(), available.bottom() - frame.height() + 1));
+  move(frameX, frameY);
 }
 
 void serial::StatusBarInitialization(){
@@ -636,6 +1008,7 @@ void serial::setSerialUiOpen(bool open) {
     serial_info_display_->clear();
     ui->openPortButton->setToolTip(QString());
   }
+  updateReceiveLogUi();
 }
 
 void serial::updateLineSignals() {
@@ -677,6 +1050,37 @@ void serial::handleSerialError(int error, const QString &message) {
   }
 }
 
+QString serial::selectedPortName() {
+  const QString data = ui->portComboBox->currentData().toString();
+  if (!data.isEmpty()) return data;
+
+  const std::string legacyName = ExtractParentheses(ui->portComboBox->currentText().toStdString());
+  return legacyName == "NULL" ? ui->portComboBox->currentText()
+                              : QString::fromStdString(legacyName);
+}
+
+void serial::refreshPortList(const QString &preferredPortName) {
+  const QString wantedPort = preferredPortName.isEmpty() ? selectedPortName()
+                                                          : preferredPortName;
+  QSignalBlocker blocker(ui->portComboBox);
+  ui->portComboBox->clear();
+
+  for (const QSerialPortInfo &info : QSerialPortInfo::availablePorts()) {
+    const QString portName = info.portName();
+#ifdef Q_OS_MACOS
+    if (portName.startsWith("tty.", Qt::CaseInsensitive)) continue;
+#endif
+    QString label = info.description().trimmed();
+    if (label.isEmpty()) label = portName;
+    const QString suffix = QString("(%1)").arg(portName);
+    if (!label.endsWith(suffix, Qt::CaseInsensitive)) label += suffix;
+    ui->portComboBox->addItem(label, portName);
+  }
+
+  const int preferredIndex = ui->portComboBox->findData(wantedPort);
+  if (preferredIndex >= 0) ui->portComboBox->setCurrentIndex(preferredIndex);
+}
+
 void serial::attemptAutomaticOpen() {
   if (is_the_serial_port_open_) {
     reconnect_pending_ = false;
@@ -687,29 +1091,13 @@ void serial::attemptAutomaticOpen() {
   if (!auto_open_pending_ &&
       !(reconnect_pending_ && ui->autoReconnectCheckBox->isChecked())) return;
 
-  const QStringList ports = uart_core_->UartPortScan();
-  if (ports.isEmpty()) {
+  refreshPortList(last_port_name_);
+  const int targetIndex = ui->portComboBox->findData(last_port_name_);
+  if (targetIndex < 0) {
     if (!reconnect_timer_->isActive()) reconnect_timer_->start();
     return;
   }
-
-  QString target;
-  for (const QString &port : ports) {
-    if ((!last_port_name_.isEmpty() && port.contains("(" + last_port_name_ + ")")) ||
-        (!last_port_display_.isEmpty() && port == last_port_display_)) {
-      target = port;
-      break;
-    }
-  }
-
-  if (target.isEmpty()) {
-    if (!reconnect_timer_->isActive()) reconnect_timer_->start();
-    return;
-  }
-
-  ui->portComboBox->clear();
-  ui->portComboBox->addItems(ports);
-  ui->portComboBox->setCurrentText(target);
+  ui->portComboBox->setCurrentIndex(targetIndex);
   automatic_open_attempt_ = true;
   on_openPortButton_clicked();
   automatic_open_attempt_ = false;
@@ -725,6 +1113,7 @@ void serial::attemptAutomaticOpen() {
 
 void serial::saveFavoriteSettings() {
   settings_.setValue("favorite/port", ui->portComboBox->currentText());
+  settings_.setValue("favorite/portName", selectedPortName());
   settings_.setValue("favorite/baud", ui->baudComboBox->currentText());
   settings_.setValue("favorite/dataBits", ui->dataBitsComboBox->currentText());
   settings_.setValue("favorite/parity", ui->parityComboBox->currentText());
@@ -756,10 +1145,13 @@ void serial::restoreFavoriteSettings() {
     const QString value = settings_.value(key).toString();
     if (!value.isEmpty()) combo->setCurrentText(value);
   };
-  restoreCombo(ui->portComboBox, "favorite/port");
   last_port_display_ = settings_.value("favorite/port").toString();
-  const std::string restoredName = ExtractParentheses(last_port_display_.toStdString());
-  if (restoredName != "NULL") last_port_name_ = QString::fromStdString(restoredName);
+  last_port_name_ = settings_.value("favorite/portName").toString();
+  if (last_port_name_.isEmpty()) {
+    const std::string restoredName = ExtractParentheses(last_port_display_.toStdString());
+    if (restoredName != "NULL") last_port_name_ = QString::fromStdString(restoredName);
+  }
+  refreshPortList(last_port_name_);
   restoreCombo(ui->baudComboBox, "favorite/baud");
   restoreCombo(ui->dataBitsComboBox, "favorite/dataBits");
   restoreCombo(ui->parityComboBox, "favorite/parity");
@@ -782,17 +1174,15 @@ void serial::restoreFavoriteSettings() {
 }
 
 void serial::on_refreshButton_clicked() {
-  const QString previous = ui->portComboBox->currentText();
-  const QStringList serialStrList = uart_core_->UartPortScan();
-  ui->portComboBox->clear();
-  ui->portComboBox->addItems(serialStrList);
-  if (serialStrList.contains(previous)) ui->portComboBox->setCurrentText(previous);
-  ui->statusBar->showMessage(QString::fromUtf8("已发现 %1 个串口").arg(serialStrList.size()), 2000);
+  const QString previousPort = selectedPortName();
+  refreshPortList(previousPort);
+  ui->statusBar->showMessage(
+      QString::fromUtf8("已发现 %1 个串口").arg(ui->portComboBox->count()), 2000);
 }
 
 std::string serial::ExtractParentheses(const std::string& str) {
-    std::size_t start_pos = str.find('(');
-    std::size_t end_pos = str.find(')');
+    std::size_t start_pos = str.rfind('(');
+    std::size_t end_pos = str.rfind(')');
 
     if (start_pos == std::string::npos || end_pos == std::string::npos || start_pos >= end_pos) {
         return "NULL";
@@ -808,10 +1198,7 @@ void serial::on_openPortButton_clicked() {
   }
 
   const QString portText = ui->portComboBox->currentText();
-  std::string uartName = ExtractParentheses(portText.toStdString());
-  if (uartName == "NULL") {
-    uartName = portText.toStdString();
-  }
+  const QString uartName = selectedPortName();
 
   if (!is_the_serial_port_open_) {
     static const int parityValues[] = {0, 2, 3, 4, 5};
@@ -820,13 +1207,14 @@ void serial::on_openPortButton_clicked() {
     uart_core_->stop_bits_ = ui->stopBitsComboBox->currentText() == "1.5"
         ? 3 : ui->stopBitsComboBox->currentText().toInt();
     uart_core_->baud_rate_ = ui->baudComboBox->currentText().toInt();
-    uart_core_->serial_name_ = QString::fromStdString(uartName);
+    uart_core_->serial_name_ = uartName;
 
     if (!uart_core_->open(uart_core_->serial_name_, uart_core_->baud_rate_,
                           uart_core_->data_bits_, uart_core_->parity_bits_,
                           uart_core_->stop_bits_, uart_core_->flow_control_)) {
       if (!automatic_open_attempt_) {
-        PromptBoxOutputText(QString::fromUtf8("打开串口失败: ") + uart_core_->serial_name_);
+        PromptBoxOutputText(QString::fromUtf8("打开串口失败: ") + uart_core_->serial_name_ +
+                            QString::fromUtf8(" — ") + uart_core_->errorString());
       } else {
         ui->statusBar->showMessage(QString::fromUtf8("自动连接等待端口可用…"), 1400);
       }
@@ -881,10 +1269,14 @@ void serial::on_sendButton_clicked(){
     "None：原样发送。\n"
     "ADD8：在行结束符之前追加数据字节累加和的低 8 位。\n"
     "XOR8：在行结束符之前追加数据字节的异或校验值。\n\n"
-    "终端模式下请在右侧区域输入内容并按 Enter 发送。"));
+    "普通模式下脚本应用于发送框内容；终端模式为实时按键传输，不追加脚本校验。"));
 }
 
 void serial::PromptBoxOutputText(const QString &text){
+  if (ui->checkBox_5->isChecked()) {
+    ui->statusBar->showMessage(text, 4000);
+    return;
+  }
   ui->recvBrowser->moveCursor(QTextCursor::End);
   ui->recvBrowser->insertPlainText(text + "\n");
   ui->recvBrowser->ensureCursorVisible();
@@ -940,7 +1332,9 @@ void serial::ReadUartData() {
   rx_quantity_ += read_data.length();
   updateCounterDisplay();
 
-  if (ui->breakFrameCheckBox->isChecked()) {
+  if (ui->checkBox_5->isChecked()) {
+    if (!display_timer_->isActive()) display_timer_->start(10);
+  } else if (ui->breakFrameCheckBox->isChecked()) {
     static const int MAX_FRAME_BYTES = 1024 * 1024;
     static const int MAX_FRAME_DURATION_MS = 5000;
     if (recv_buffer_.size() >= MAX_FRAME_BYTES ||
@@ -977,6 +1371,12 @@ void serial::DisplayBufferedData() {
 
   if (waveform_dock_->isVisible()) {
     waveform_panel_->feedRawData(display_data);
+  }
+
+  if (ui->checkBox_5->isChecked()) {
+    displayTerminalData(display_data);
+    uart_core_->UartReadBufferClean();
+    return;
   }
 
   if (!show_timestamp_) {
@@ -1063,6 +1463,10 @@ void serial::on_clearTextButton_clicked(){
   display_timer_->stop();
   received_history_.clear();
   terminal_input_text_.clear();
+  terminal_escape_buffer_.clear();
+  delete terminal_decoder_;
+  terminal_decoder_ = QTextCodec::codecForLocale()->makeDecoder();
+  terminal_overwrite_mode_ = false;
   ui->recvBrowser->clear();
   ui->recvBrowser->moveCursor(QTextCursor::End);
   ui->statusBar->showMessage(QString::fromUtf8("终端与接收缓存已清空"), 2000);
@@ -1103,6 +1507,8 @@ void serial::on_actionPreferences_triggered(){
   QFont font = QFontDialog::getFont(&ok, ui->recvBrowser->font(), this);
   if (ok) {
     ui->recvBrowser->setFont(font);
+    ui->terminalSendEdit->setFont(font);
+    settings_.setValue("terminalFont", font.toString());
     ui->statusBar->showMessage(QString::fromUtf8("终端字体已更新"), 2000);
   }
 }
@@ -1260,7 +1666,6 @@ void serial::onFileSendTimerTimeout() {
 
 void serial::on_portComboBox_activated(const QString &arg1){
   last_port_display_ = arg1;
-  const std::string selectedName = ExtractParentheses(arg1.toStdString());
-  if (selectedName != "NULL") last_port_name_ = QString::fromStdString(selectedName);
+  last_port_name_ = selectedPortName();
 }
 }

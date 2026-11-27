@@ -9,10 +9,13 @@
 #include <QProgressBar>
 #include <QSettings>
 #include <QElapsedTimer>
+#include <QTextCodec>
 #include "uart_core.h"
 #include "qserialport.h"
 #include "custom_send_panel.h"
 #include "waveform_panel.h"
+
+class QScreen;
 
 namespace Ui {
 class serial;
@@ -72,11 +75,21 @@ private:
   void saveFavoriteSettings();
   void restoreFavoriteSettings();
   void updateTimestampMode();
+  void updateTerminalModeUi();
+  void updateReceiveLogUi();
+  void openReceiveLogDirectory();
+  void refreshPortList(const QString &preferredPortName = QString());
+  QString selectedPortName();
+  void fitWindowToAvailableScreen(QScreen *screen = nullptr);
+  QByteArray filterTerminalControlSequences(const QByteArray &data);
+  void displayTerminalData(const QByteArray &data);
+  bool sendTerminalBytes(const QByteArray &data, const QString &localEcho = QString());
   QByteArray lineEndingBytes() const;
   QByteArray applySendScript(const QByteArray &data) const;
   bool sendPayload(const QByteArray &data, bool applyScript, bool appendLineEnding, bool remember = true, bool echo = true);
   void echoSentData(const QByteArray &data, const QString &prefix = QString::fromUtf8("TX"));
   void updateCounterDisplay();
+  void sendVisibleTerminalInput();
   void finishFileSend(const QString &status, bool completed = false);
 
 private:
@@ -107,6 +120,9 @@ private:
   QString last_port_name_;
   QString last_port_display_;
   QString terminal_input_text_;
+  QByteArray terminal_escape_buffer_;
+  QTextDecoder *terminal_decoder_ = nullptr;
+  bool terminal_overwrite_mode_ = false;
   QByteArray last_sent_data_;
   QByteArray received_history_;
   bool manual_closing_ = false;

@@ -1,2 +1,6 @@
 *.user
 *.qm
+build-*/
+package-windows/
+dist/
+logo.icns

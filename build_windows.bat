@@ -1,12 +1,14 @@
 @echo off
+setlocal
 REM ============================================
 REM  Windows 构建脚本 - 串口调试助手
 REM  用法: 在 Qt Command Prompt 中运行此脚本
-REM  或确保 qmake 和 mingw32-make 在 PATH 中
+REM  或确保 qmake、mingw32-make、windeployqt 在 PATH 中
 REM ============================================
 
-set BUILD_DIR=build-windows-release
-set SRC_DIR=%~dp0
+set "BUILD_DIR=build-windows-release"
+set "SRC_DIR=%~dp0"
+pushd "%SRC_DIR%"
 
 echo ============================================
 echo  Building UartDebugAssistant for Windows
@@ -34,7 +36,13 @@ if %errorlevel% neq 0 (
 
 echo [3/3] Deploying Qt dependencies...
 if exist release\UartDebugAssistant.exe (
-    windeployqt release\UartDebugAssistant.exe
+    windeployqt --release release\UartDebugAssistant.exe
+    if %errorlevel% neq 0 (
+        echo ERROR: windeployqt failed!
+        popd
+        pause
+        exit /b 1
+    )
     echo.
     echo ============================================
     echo  Build SUCCESS!
@@ -45,4 +53,6 @@ if exist release\UartDebugAssistant.exe (
 )
 
 cd ..
+popd
 pause
+endlocal

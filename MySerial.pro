@@ -7,10 +7,12 @@
 QT       += core gui serialport
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
+greaterThan(QT_MAJOR_VERSION, 5): QT += core5compat
 
 CONFIG += c++11
 TARGET = UartDebugAssistant
 TEMPLATE = app
+VERSION = 1.0.2
 
 # Windows 特有配置
 win32 {
@@ -18,11 +20,15 @@ win32 {
     RC_FILE = logo.rc
 }
 
-# Linux 特有配置
-unix:!macx {
-    # 如需 Linux 特有库可在此添加
+# macOS 特有配置；build_macos.sh 会在 qmake 前生成 logo.icns
+macx {
+    ICON = logo.icns
 }
 
+# Linux 特有配置
+unix:!macx {
+    target.path = /usr/local/bin
+}
 
 SOURCES += main.cpp\
     user_interaction.cpp \
@@ -53,7 +59,7 @@ DISTFILES += \
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin
-else: unix:!android: target.path = /opt/$${TARGET}/bin
+else: unix:!android:!macx: target.path = /usr/local/bin
 !isEmpty(target.path): INSTALLS += target
 
 RESOURCES += \

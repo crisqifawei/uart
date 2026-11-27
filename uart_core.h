@@ -50,6 +50,8 @@ public:
   void setSaveReceivedData(bool enabled);
   bool saveReceivedData() const;
   QString receiveLogFilePath() const;
+  QString receiveLogDirectory() const;
+  QString errorString() const;
   bool setDataTerminalReady(bool enabled);
   bool setRequestToSend(bool enabled);
   QSerialPort::PinoutSignals pinoutSignals();
@@ -84,12 +86,13 @@ public slots:
       qDebug()<<"     the last result is:"<<rslt;
   }
 private:
-  void SaveFileInit(QString serial_name, QString &folder_path);
+  void SaveFileInit(const QString &serial_name, const QString &folder_path);
   bool EnsureReceiveLogOpen();
   void SaveUartReadDataToFile(const QByteArray data, size_t data_length);
 private:
   QSerialPort *serial_port_ = nullptr;
   QFile save_file_;
+  QString last_error_;
   bool save_received_data_ = false;
   CharRingBuffer ring_buffer_;
 

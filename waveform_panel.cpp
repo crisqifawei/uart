@@ -1,7 +1,16 @@
 #include "waveform_panel.h"
 #include <QPainterPath>
+#include <QFontDatabase>
 #include <QtMath>
 #include <QDebug>
+
+static QFont waveformFixedFont(int pointSize, int weight = QFont::Normal)
+{
+  QFont font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+  font.setPointSize(pointSize);
+  font.setWeight(weight);
+  return font;
+}
 
 // ============================================================
 //  WaveformWidget - 逻辑分析仪风格波形绘制
@@ -82,8 +91,7 @@ void WaveformWidget::paintEvent(QPaintEvent *)
   int viewWidth = width();
 
   // 绘制空闲状态的基准线文字
-  QFont smallFont("Consolas", 7);
-  painter.setFont(smallFont);
+  painter.setFont(waveformFixedFont(8));
   painter.setPen(QColor(100, 110, 130));
   painter.drawText(2, yHigh - 2, "1");
   painter.drawText(2, yLow + 10, "0");
@@ -101,8 +109,7 @@ void WaveformWidget::paintEvent(QPaintEvent *)
     painter.drawLine(MARGIN_LEFT, yHigh, viewWidth, yHigh);
 
     painter.setPen(QColor(120, 130, 150));
-    QFont hintFont("Consolas", 10);
-    painter.setFont(hintFont);
+    painter.setFont(waveformFixedFont(10));
     painter.drawText(rect(), Qt::AlignCenter,
       QString::fromUtf8("等待串口数据... (UART 逻辑分析仪)"));
     return;
@@ -206,8 +213,7 @@ void WaveformWidget::drawBitCell(QPainter &painter, int x, int yHigh, int yLow,
 
   // bit 标注文字
   if (!label.isEmpty()) {
-    QFont labelFont("Consolas", 7);
-    painter.setFont(labelFont);
+    painter.setFont(waveformFixedFont(8));
 
     // 标注颜色
     QColor textColor = color.lighter(140);
@@ -251,8 +257,7 @@ void WaveformWidget::drawFrameAnnotation(QPainter &painter, int xStart, int xEnd
   }
   QString annotation = QString("%1 (%2)%3").arg(hexStr).arg(decStr).arg(charStr);
 
-  QFont annoFont("Consolas", 8, QFont::Bold);
-  painter.setFont(annoFont);
+  painter.setFont(waveformFixedFont(9, QFont::Bold));
   painter.setPen(QColor(0xcd, 0xd6, 0xf4));
   painter.drawText(annoRect, Qt::AlignCenter, annotation);
 
