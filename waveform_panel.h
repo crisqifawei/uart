@@ -36,6 +36,7 @@ public:
   explicit WaveformWidget(QWidget *parent = nullptr);
 
   void addFrame(const UartFrame &frame);
+  void addFrames(const QVector<UartFrame> &frames);
   void clearData();
   void setPixelsPerBit(int px);
   int pixelsPerBit() const { return px_per_bit_; }
@@ -61,6 +62,7 @@ private:
                            int yAnnotation, const UartFrame &frame);
 
   QVector<UartFrame> frames_;
+  int total_cells_ = 0;
   int px_per_bit_ = 40;      // 每个 bit 的像素宽度
   int scroll_offset_ = 0;    // 水平滚动偏移
   int idle_gap_bits_ = 2;    // 帧间空闲位数
@@ -86,6 +88,7 @@ public:
 
   // 外部喂入原始串口数据（保持接口不变）
   void feedRawData(const QByteArray &data);
+  void setSerialFormat(int dataBits, int parity, int stopBits);
 
 public slots:
   void onClearClicked();

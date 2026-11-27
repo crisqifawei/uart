@@ -16,7 +16,27 @@ WaveformWidget::WaveformWidget(QWidget *parent) : QWidget(parent)
 
 void WaveformWidget::addFrame(const UartFrame &frame)
 {
-  frames_.append(frame);
+  QVector<UartFrame> frames;
+  frames.append(frame);
+  addFrames(frames);
+}
+
+void WaveformWidget::addFrames(const QVector<UartFrame> &frames)
+{
+  if (frames.isEmpty()) return;
+
+  for (const UartFrame &frame : frames) {
+    frames_.append(frame);
+    total_cells_ += frame.bit_levels.size() + idle_gap_bits_;
+  }
+
+  static const int MAX_WAVEFORM_FRAMES = 10000;
+  const int removeCount = qMax(0, frames_.size() - MAX_WAVEFORM_FRAMES);
+  for (int i = 0; i < removeCount; ++i) {
+    total_cells_ -= frames_[i].bit_levels.size() + idle_gap_bits_;
+  }
+  if (removeCount > 0) frames_.remove(0, removeCount);
+
   emit totalWidthChanged(totalWidth());
   update();
 }
@@ -24,6 +44,7 @@ void WaveformWidget::addFrame(const UartFrame &frame)
 void WaveformWidget::clearData()
 {
   frames_.clear();
+  total_cells_ = 0;
   scroll_offset_ = 0;
   emit totalWidthChanged(0);
   update();
@@ -44,12 +65,7 @@ void WaveformWidget::setScrollOffset(int offset)
 
 int WaveformWidget::totalWidth() const
 {
-  int total = MARGIN_LEFT;
-  for (const auto &frame : frames_) {
-    total += frame.bit_levels.size() * px_per_bit_;
-    total += idle_gap_bits_ * px_per_bit_;
-  }
-  return total;
+  return MARGIN_LEFT + total_cells_ * px_per_bit_;
 }
 
 void WaveformWidget::paintEvent(QPaintEvent *)
@@ -215,6 +231,7 @@ void WaveformWidget::drawBitCell(QPainter &painter, int x, int yHigh, int yLow,
 void WaveformWidget::drawFrameAnnotation(QPainter &painter, int xStart, int xEnd,
                                           int yAnnotation, const UartFrame &frame)
 {
+  Q_UNUSED(xEnd);
   // 数据区域的范围（跳过起始位）
   int dataStartX = xStart + px_per_bit_;  // 跳过起始位
   int dataEndX = dataStartX + frame.data_bits * px_per_bit_;
@@ -330,7 +347,7 @@ void WaveformPanel::initUI()
   QLabel *parLabel = new QLabel(QString::fromUtf8("校验:"));
   parLabel->setStyleSheet(labelStyle);
   parity_combo_ = new QComboBox;
-  parity_combo_->addItems({"None", "Even", "Odd"});
+  parity_combo_->addItems({"None", "Even", "Odd", "Space", "Mark"});
   parity_combo_->setCurrentIndex(0);
   parity_combo_->setFixedWidth(65);
   parity_combo_->setStyleSheet(comboStyle);
@@ -340,6 +357,8 @@ void WaveformPanel::initUI()
         case 0: parity_ = 0; break;
         case 1: parity_ = 2; break;
         case 2: parity_ = 3; break;
+        case 3: parity_ = 4; break;
+        case 4: parity_ = 5; break;
       }
     });
 
@@ -347,12 +366,12 @@ void WaveformPanel::initUI()
   QLabel *stLabel = new QLabel(QString::fromUtf8("停止位:"));
   stLabel->setStyleSheet(labelStyle);
   stop_bits_combo_ = new QComboBox;
-  stop_bits_combo_->addItems({"1", "2"});
+  stop_bits_combo_->addItems({"1", "1.5", "2"});
   stop_bits_combo_->setCurrentIndex(0);
   stop_bits_combo_->setFixedWidth(45);
   stop_bits_combo_->setStyleSheet(comboStyle);
   connect(stop_bits_combo_, static_cast<void(QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
-    [this](int idx) { stop_bits_ = idx == 0 ? 1 : 2; });
+    [this](int idx) { stop_bits_ = idx == 0 ? 1 : (idx == 1 ? 3 : 2); });
 
   // 帧计数
   frame_count_label_ = new QLabel(QString::fromUtf8("帧: 0"));
@@ -441,6 +460,22 @@ void WaveformPanel::initUI()
   setStyleSheet("WaveformPanel { background-color: #1e1e2e; }");
 }
 
+void WaveformPanel::setSerialFormat(int dataBits, int parity, int stopBits)
+{
+  data_bits_ = qBound(5, dataBits, 8);
+  parity_ = parity;
+  stop_bits_ = stopBits;
+  data_bits_combo_->setCurrentText(QString::number(data_bits_));
+  switch (parity_) {
+    case 2: parity_combo_->setCurrentText("Even"); break;
+    case 3: parity_combo_->setCurrentText("Odd"); break;
+    case 4: parity_combo_->setCurrentText("Space"); break;
+    case 5: parity_combo_->setCurrentText("Mark"); break;
+    default: parity_combo_->setCurrentText("None"); break;
+  }
+  stop_bits_combo_->setCurrentText(stop_bits_ == 3 ? "1.5" : QString::number(stop_bits_));
+}
+
 UartFrame WaveformPanel::decodeByteToFrame(unsigned char byte)
 {
   UartFrame frame;
@@ -473,12 +508,16 @@ UartFrame WaveformPanel::decodeByteToFrame(unsigned char byte)
     int parityBit = (onesCount % 2 == 1) ? 0 : 1;
     frame.bit_levels.append(parityBit);
     frame.bit_labels.append("P");
+  } else if (parity_ == 4 || parity_ == 5) {
+    frame.bit_levels.append(parity_ == 5 ? 1 : 0);
+    frame.bit_labels.append(parity_ == 5 ? "M" : "Sp");
   }
 
-  // 停止位：高电平
-  for (int i = 0; i < stop_bits_; ++i) {
+  // 停止位：1.5 停止位用第二个半位标签表示。
+  const int stopCells = stop_bits_ == 3 ? 2 : stop_bits_;
+  for (int i = 0; i < stopCells; ++i) {
     frame.bit_levels.append(1);
-    frame.bit_labels.append(i == 0 ? "T" : "T2");
+    frame.bit_labels.append(i == 0 ? "T" : (stop_bits_ == 3 ? "T½" : "T2"));
   }
 
   return frame;
@@ -488,11 +527,14 @@ void WaveformPanel::feedRawData(const QByteArray &data)
 {
   if (data.isEmpty() || paused_) return;
 
-  for (int i = 0; i < data.size(); ++i) {
-    unsigned char byte = static_cast<unsigned char>(data[i]);
-    UartFrame frame = decodeByteToFrame(byte);
-    waveform_widget_->addFrame(frame);
+  static const int MAX_WAVEFORM_FRAMES = 10000;
+  const int firstByte = qMax(0, data.size() - MAX_WAVEFORM_FRAMES);
+  QVector<UartFrame> frames;
+  frames.reserve(data.size() - firstByte);
+  for (int i = firstByte; i < data.size(); ++i) {
+    frames.append(decodeByteToFrame(static_cast<unsigned char>(data[i])));
   }
+  waveform_widget_->addFrames(frames);
 
   frame_count_label_->setText(QString::fromUtf8("帧: %1").arg(waveform_widget_->frameCount()));
 

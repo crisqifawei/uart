@@ -20,7 +20,7 @@
 
 using UartNamespace::CharRingBuffer;
 
-#define UART_RING_BUFFER_SIZE (2048)
+#define UART_RING_BUFFER_SIZE (1024 * 1024)
 
 namespace patch
 {
@@ -45,7 +45,14 @@ public:
   QStringList UartPortScan();
   bool open(QString serial_name, int baud_rate, int data_bit, int parity_bit, int stop_bit, int flow_control);
   void close();
-  void write(QByteArray &data);
+  qint64 write(const QByteArray &data);
+  bool isOpen() const;
+  void setSaveReceivedData(bool enabled);
+  bool saveReceivedData() const;
+  QString receiveLogFilePath() const;
+  bool setDataTerminalReady(bool enabled);
+  bool setRequestToSend(bool enabled);
+  QSerialPort::PinoutSignals pinoutSignals();
   QByteArray UartBufferRead();
   void UartReadBufferClean();
   QByteArray HexStringToByteArray(QString HexString);
@@ -63,6 +70,8 @@ public:
 
 signals:
   void UartDataReadReadySignal();
+  void SerialErrorSignal(int error, const QString &message);
+  void ReceiveLogErrorSignal(const QString &message);
   void operate(const int);
 
 public slots:
@@ -76,10 +85,12 @@ public slots:
   }
 private:
   void SaveFileInit(QString serial_name, QString &folder_path);
+  bool EnsureReceiveLogOpen();
   void SaveUartReadDataToFile(const QByteArray data, size_t data_length);
 private:
   QSerialPort *serial_port_ = nullptr;
   QFile save_file_;
+  bool save_received_data_ = false;
   CharRingBuffer ring_buffer_;
 
 };

@@ -3,5 +3,6 @@
         <file alias="logo">logo.ico</file>
         <file>open.ico</file>
         <file>send.ico</file>
+        <file>checkmark.svg</file>
     </qresource>
 </RCC>

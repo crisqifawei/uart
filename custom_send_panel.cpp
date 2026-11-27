@@ -155,17 +155,19 @@ void CustomSendPanel::initUI()
 
 QByteArray CustomSendPanel::hexStringToByteArray(const QString &hexStr)
 {
+  QString compact = hexStr.trimmed();
+  compact.remove(QRegExp("0[xX]"));
+  compact.remove(QRegExp("[\\s,;:_-]"));
+  if (compact.isEmpty()) return QByteArray();
+  if (compact.size() % 2 != 0 || !QRegExp("[0-9A-Fa-f]+").exactMatch(compact)) {
+    QMessageBox::warning(this, QString::fromUtf8("HEX 格式错误"),
+                         QString::fromUtf8("请输入字节对，例如 AA 55 或 AA55。"));
+    return QByteArray();
+  }
+
   QByteArray data;
-  QString str = hexStr.trimmed().simplified();
-  QStringList sl = str.split(" ");
-  bool ok;
-  foreach (QString s, sl) {
-    if (!s.isEmpty()) {
-      char c = static_cast<char>(s.toInt(&ok, 16) & 0xFF);
-      if (ok) {
-        data.append(c);
-      }
-    }
+  for (int i = 0; i < compact.size(); i += 2) {
+    data.append(static_cast<char>(compact.mid(i, 2).toInt(nullptr, 16)));
   }
   return data;
 }
@@ -183,7 +185,7 @@ QByteArray CustomSendPanel::getRowData(int row)
   if (hexCheck && hexCheck->isChecked()) {
     return hexStringToByteArray(content);
   } else {
-    return content.toLatin1();
+    return content.toLocal8Bit();
   }
 }
 

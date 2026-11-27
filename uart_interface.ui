@@ -3,644 +3,219 @@
  <class>serial</class>
  <widget class="QMainWindow" name="serial">
   <property name="geometry">
-   <rect>
-    <x>0</x>
-    <y>0</y>
-    <width>2285</width>
-    <height>1427</height>
-   </rect>
+   <rect><x>0</x><y>0</y><width>1080</width><height>860</height></rect>
   </property>
-  <property name="sizePolicy">
-   <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-    <horstretch>0</horstretch>
-    <verstretch>0</verstretch>
-   </sizepolicy>
+  <property name="minimumSize">
+   <size><width>900</width><height>650</height></size>
   </property>
   <property name="windowTitle">
    <string>串口调试助手</string>
   </property>
+  <property name="windowIcon">
+   <iconset resource="res.qrc"><normaloff>:/logo/logo</normaloff>:/logo/logo</iconset>
+  </property>
   <widget class="QWidget" name="centralWidget">
-   <layout class="QGridLayout" name="gridLayout">
-    <item row="1" column="0">
-     <widget class="QGroupBox" name="groupBox">
-      <property name="sizePolicy">
-       <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-        <horstretch>0</horstretch>
-        <verstretch>0</verstretch>
-       </sizepolicy>
-      </property>
-      <property name="minimumSize">
-       <size>
-        <width>280</width>
-        <height>90</height>
-       </size>
-      </property>
-      <property name="maximumSize">
-       <size>
-        <width>16777215</width>
-        <height>120</height>
-       </size>
-      </property>
-      <property name="title">
-       <string/>
-      </property>
-      <layout class="QGridLayout" name="gridLayout_4">
-       <item row="1" column="2">
-        <widget class="QPushButton" name="refreshButton">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string>Refresh</string>
-         </property>
-        </widget>
-       </item>
-       <item row="1" column="0">
-        <widget class="QComboBox" name="baudComboBox">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <item>
-          <property name="text">
-           <string>1200</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>2400</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>4800</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>9600</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>14400</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>19200</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>38400</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>56000</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>57600</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>115200</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>128000</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>230400</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>256000</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>460800</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>500000</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>576000</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>921600</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>1000000</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>1500000</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>2000000</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>3000000</string>
-          </property>
-         </item>
-        </widget>
-       </item>
-       <item row="3" column="0" colspan="3">
-        <widget class="QPushButton" name="openPortButton_3">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string>More Serial Port Setting</string>
-         </property>
-        </widget>
-       </item>
-       <item row="2" column="0" colspan="3">
-        <widget class="QComboBox" name="portComboBox">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>26</height>
-          </size>
-         </property>
-        </widget>
-       </item>
+   <layout class="QVBoxLayout" name="rootLayout">
+    <property name="spacing"><number>0</number></property>
+    <property name="leftMargin"><number>0</number></property>
+    <property name="topMargin"><number>0</number></property>
+    <property name="rightMargin"><number>0</number></property>
+    <property name="bottomMargin"><number>0</number></property>
+    <item>
+     <widget class="QFrame" name="topBar">
+      <property name="minimumSize"><size><width>0</width><height>47</height></size></property>
+      <property name="maximumSize"><size><width>16777215</width><height>47</height></size></property>
+      <layout class="QHBoxLayout" name="topBarLayout">
+       <property name="spacing"><number>16</number></property>
+       <property name="leftMargin"><number>8</number></property>
+       <property name="topMargin"><number>2</number></property>
+       <property name="rightMargin"><number>10</number></property>
+       <property name="bottomMargin"><number>2</number></property>
+       <item><widget class="QToolButton" name="fontToolButton"><property name="text"><string>A̲</string></property><property name="toolTip"><string>终端字体</string></property></widget></item>
+       <item><widget class="QToolButton" name="waveToolButton"><property name="text"><string>▣</string></property><property name="toolTip"><string>波形显示</string></property></widget></item>
+       <item><widget class="QToolButton" name="customToolButton"><property name="text"><string>☼</string></property><property name="toolTip"><string>扩展命令</string></property></widget></item>
+       <item><widget class="QToolButton" name="helpToolButton"><property name="text"><string>?</string></property><property name="toolTip"><string>使用帮助</string></property></widget></item>
+       <item><widget class="QFrame" name="topSeparator"><property name="frameShape"><enum>QFrame::VLine</enum></property><property name="frameShadow"><enum>QFrame::Plain</enum></property></widget></item>
+       <item><widget class="QToolButton" name="smileToolButton"><property name="text"><string>☻</string></property><property name="toolTip"><string>关于</string></property></widget></item>
+       <item><spacer name="topSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
+       <item><widget class="QToolButton" name="refreshButton"><property name="text"><string>⚙</string></property><property name="toolTip"><string>刷新串口</string></property></widget></item>
       </layout>
      </widget>
     </item>
-    <item row="1" column="1">
-     <widget class="QGroupBox" name="groupBox_2">
-      <property name="enabled">
-       <bool>true</bool>
-      </property>
-      <property name="sizePolicy">
-       <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-        <horstretch>0</horstretch>
-        <verstretch>0</verstretch>
-       </sizepolicy>
-      </property>
-      <property name="minimumSize">
-       <size>
-        <width>130</width>
-        <height>90</height>
-       </size>
-      </property>
-      <property name="maximumSize">
-       <size>
-        <width>16777215</width>
-        <height>120</height>
-       </size>
-      </property>
-      <property name="title">
-       <string/>
-      </property>
-      <layout class="QVBoxLayout" name="verticalLayout">
+    <item>
+     <widget class="QWidget" name="contentWidget">
+      <layout class="QHBoxLayout" name="contentLayout">
+       <property name="spacing"><number>10</number></property>
+       <property name="leftMargin"><number>5</number></property>
+       <property name="topMargin"><number>4</number></property>
+       <property name="rightMargin"><number>3</number></property>
+       <property name="bottomMargin"><number>0</number></property>
        <item>
-        <widget class="QPushButton" name="openPortButton">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string>Open Port</string>
-         </property>
-         <property name="icon">
-          <iconset resource="res.qrc">
-           <normaloff>:/logo/open.ico</normaloff>:/logo/open.ico</iconset>
-         </property>
+        <widget class="QScrollArea" name="sideScrollArea">
+         <property name="minimumSize"><size><width>282</width><height>0</height></size></property>
+         <property name="maximumSize"><size><width>282</width><height>16777215</height></size></property>
+         <property name="frameShape"><enum>QFrame::NoFrame</enum></property>
+         <property name="horizontalScrollBarPolicy"><enum>Qt::ScrollBarAlwaysOff</enum></property>
+         <property name="verticalScrollBarPolicy"><enum>Qt::ScrollBarAsNeeded</enum></property>
+         <property name="widgetResizable"><bool>true</bool></property>
+         <widget class="QWidget" name="sideScrollContents">
+          <layout class="QVBoxLayout" name="sideScrollLayout">
+           <property name="spacing"><number>0</number></property>
+           <property name="leftMargin"><number>0</number></property>
+           <property name="topMargin"><number>0</number></property>
+           <property name="rightMargin"><number>0</number></property>
+           <property name="bottomMargin"><number>0</number></property>
+           <item>
+            <widget class="QFrame" name="sidePanel">
+             <property name="minimumSize"><size><width>270</width><height>0</height></size></property>
+             <property name="maximumSize"><size><width>270</width><height>16777215</height></size></property>
+             <layout class="QVBoxLayout" name="sideLayout">
+          <property name="spacing"><number>5</number></property>
+          <property name="leftMargin"><number>0</number></property>
+          <property name="topMargin"><number>0</number></property>
+          <property name="rightMargin"><number>0</number></property>
+          <property name="bottomMargin"><number>3</number></property>
+          <item>
+           <layout class="QGridLayout" name="serialGrid">
+            <property name="horizontalSpacing"><number>8</number></property>
+            <property name="verticalSpacing"><number>4</number></property>
+            <item row="0" column="0"><widget class="QLabel" name="portLabel"><property name="text"><string>端口名：</string></property></widget></item>
+            <item row="0" column="1"><widget class="QComboBox" name="portComboBox"/></item>
+            <item row="1" column="0"><widget class="QLabel" name="baudLabel"><property name="text"><string>波特率：</string></property></widget></item>
+            <item row="1" column="1">
+             <widget class="QComboBox" name="baudComboBox">
+              <item><property name="text"><string>1200</string></property></item><item><property name="text"><string>2400</string></property></item><item><property name="text"><string>4800</string></property></item><item><property name="text"><string>9600</string></property></item><item><property name="text"><string>14400</string></property></item><item><property name="text"><string>19200</string></property></item><item><property name="text"><string>38400</string></property></item><item><property name="text"><string>56000</string></property></item><item><property name="text"><string>57600</string></property></item><item><property name="text"><string>115200</string></property></item><item><property name="text"><string>128000</string></property></item><item><property name="text"><string>230400</string></property></item><item><property name="text"><string>256000</string></property></item><item><property name="text"><string>460800</string></property></item><item><property name="text"><string>500000</string></property></item><item><property name="text"><string>576000</string></property></item><item><property name="text"><string>921600</string></property></item><item><property name="text"><string>1000000</string></property></item><item><property name="text"><string>1500000</string></property></item><item><property name="text"><string>2000000</string></property></item><item><property name="text"><string>3000000</string></property></item>
+             </widget>
+            </item>
+            <item row="2" column="0"><widget class="QLabel" name="dataBitsLabel"><property name="text"><string>数据位：</string></property></widget></item>
+            <item row="2" column="1"><widget class="QComboBox" name="dataBitsComboBox"><item><property name="text"><string>5</string></property></item><item><property name="text"><string>6</string></property></item><item><property name="text"><string>7</string></property></item><item><property name="text"><string>8</string></property></item></widget></item>
+            <item row="3" column="0"><widget class="QLabel" name="parityLabel"><property name="text"><string>校验位：</string></property></widget></item>
+            <item row="3" column="1"><widget class="QComboBox" name="parityComboBox"><item><property name="text"><string>None</string></property></item><item><property name="text"><string>Even</string></property></item><item><property name="text"><string>Odd</string></property></item><item><property name="text"><string>Space</string></property></item><item><property name="text"><string>Mark</string></property></item></widget></item>
+            <item row="4" column="0"><widget class="QLabel" name="stopBitsLabel"><property name="text"><string>停止位：</string></property></widget></item>
+            <item row="4" column="1"><widget class="QComboBox" name="stopBitsComboBox"><item><property name="text"><string>1</string></property></item><item><property name="text"><string>1.5</string></property></item><item><property name="text"><string>2</string></property></item></widget></item>
+           </layout>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="signalLayout">
+            <property name="spacing"><number>5</number></property>
+            <item><widget class="QToolButton" name="signalCollapseButton"><property name="text"><string>−</string></property></widget></item>
+            <item><widget class="QToolButton" name="riButton"><property name="text"><string>RI</string></property><property name="checkable"><bool>true</bool></property><property name="toolTip"><string>振铃指示输入状态</string></property></widget></item>
+            <item><widget class="QToolButton" name="dsrButton"><property name="text"><string>DSR</string></property><property name="checkable"><bool>true</bool></property></widget></item>
+            <item><widget class="QToolButton" name="ctsButton"><property name="text"><string>CTS</string></property><property name="checkable"><bool>true</bool></property></widget></item>
+            <item><widget class="QToolButton" name="dtrButton"><property name="text"><string>DTR</string></property><property name="checkable"><bool>true</bool></property></widget></item>
+            <item><widget class="QToolButton" name="rtsButton"><property name="text"><string>RTS</string></property><property name="checkable"><bool>true</bool></property></widget></item>
+           </layout>
+          </item>
+          <item><widget class="QPushButton" name="openPortButton"><property name="minimumSize"><size><width>0</width><height>34</height></size></property><property name="text"><string>打开</string></property></widget></item>
+          <item><widget class="QFrame" name="lineReceive"><property name="frameShape"><enum>QFrame::HLine</enum></property><property name="frameShadow"><enum>QFrame::Plain</enum></property></widget></item>
+          <item>
+           <layout class="QHBoxLayout" name="receiveHeaderLayout">
+            <item><widget class="QLabel" name="receiveTitle"><property name="text"><string>接收设置:</string></property></widget></item>
+            <item><spacer name="receiveHeaderSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>20</width><height>20</height></size></property></spacer></item>
+            <item><widget class="QToolButton" name="favoriteButton"><property name="text"><string>☆</string></property></widget></item>
+           </layout>
+          </item>
+          <item><widget class="QCheckBox" name="saveReceiveCheckBox"><property name="text"><string>将接收保存到文件</string></property></widget></item>
+          <item><widget class="QCheckBox" name="hexRecvCheckBox"><property name="text"><string>十六进制显示</string></property></widget></item>
+          <item>
+           <layout class="QHBoxLayout" name="breakFrameLayout">
+            <item><widget class="QCheckBox" name="breakFrameCheckBox"><property name="text"><string>自动断帧</string></property></widget></item>
+            <item><spacer name="breakSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>8</width><height>20</height></size></property></spacer></item>
+            <item><widget class="QLineEdit" name="breakFrameLineEdit"><property name="maximumSize"><size><width>74</width><height>16777215</height></size></property><property name="text"><string>20</string></property><property name="alignment"><set>Qt::AlignCenter</set></property></widget></item>
+            <item><widget class="QLabel" name="breakMsLabel"><property name="text"><string>ms</string></property></widget></item>
+            <item><widget class="QToolButton" name="breakHelpButton"><property name="text"><string>?</string></property></widget></item>
+           </layout>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="receiveScriptLayout">
+            <item><widget class="QToolButton" name="scriptCollapseButton"><property name="text"><string>−</string></property></widget></item>
+            <item><widget class="QLabel" name="receiveScriptLabel"><property name="text"><string>脚本</string></property></widget></item>
+            <item><widget class="QComboBox" name="receiveScriptComboBox"><property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Fixed"><horstretch>0</horstretch><verstretch>0</verstretch></sizepolicy></property><item><property name="text"><string>None</string></property></item><item><property name="text"><string>Add Timestamp</string></property></item></widget></item>
+            <item><widget class="QToolButton" name="receiveScriptEditButton"><property name="text"><string>⌁</string></property></widget></item>
+           </layout>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="receiveActionsLayout">
+            <item><widget class="QPushButton" name="saveDataButton"><property name="text"><string>保存数据</string></property></widget></item>
+            <item><widget class="QPushButton" name="clearTextButton"><property name="text"><string>清空数据</string></property></widget></item>
+           </layout>
+          </item>
+          <item><widget class="QFrame" name="lineSend"><property name="frameShape"><enum>QFrame::HLine</enum></property><property name="frameShadow"><enum>QFrame::Plain</enum></property></widget></item>
+          <item>
+           <layout class="QHBoxLayout" name="sendHeaderLayout">
+            <item><widget class="QLabel" name="sendTitle"><property name="text"><string>发送设置:</string></property></widget></item>
+            <item><spacer name="sendHeaderSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>20</width><height>20</height></size></property></spacer></item>
+            <item><widget class="QPushButton" name="customSendButton"><property name="text"><string>扩展命令</string></property><property name="checkable"><bool>true</bool></property></widget></item>
+           </layout>
+          </item>
+          <item><widget class="QPushButton" name="sendFileButton"><property name="text"><string>□  发送文件</string></property><property name="flat"><bool>true</bool></property></widget></item>
+          <item><widget class="QCheckBox" name="hexSendCheckBox"><property name="text"><string>十六进制发送</string></property></widget></item>
+          <item>
+           <layout class="QHBoxLayout" name="sendScriptLayout">
+            <item><widget class="QToolButton" name="sendScriptCollapseButton"><property name="text"><string>−</string></property></widget></item>
+            <item><widget class="QLabel" name="sendScriptLabel"><property name="text"><string>脚本</string></property></widget></item>
+            <item><widget class="QComboBox" name="sendScriptComboBox"><property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Fixed"><horstretch>0</horstretch><verstretch>0</verstretch></sizepolicy></property><item><property name="text"><string>None</string></property></item><item><property name="text"><string>ADD8</string></property></item><item><property name="text"><string>XOR8</string></property></item></widget></item>
+            <item><widget class="QPushButton" name="sendButton"><property name="maximumSize"><size><width>33</width><height>16777215</height></size></property><property name="text"><string>⌁</string></property><property name="toolTip"><string>发送脚本说明</string></property></widget></item>
+           </layout>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="timerLayout">
+            <item><widget class="QCheckBox" name="checkBox_3"><property name="text"><string>定时发送</string></property></widget></item>
+            <item><spacer name="timerSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>8</width><height>20</height></size></property></spacer></item>
+            <item><widget class="QLineEdit" name="lineEdit"><property name="maximumSize"><size><width>74</width><height>16777215</height></size></property><property name="text"><string>1.0</string></property><property name="alignment"><set>Qt::AlignCenter</set></property></widget></item>
+            <item><widget class="QLabel" name="label"><property name="text"><string>秒</string></property></widget></item>
+           </layout>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="sendDisplayLayout">
+            <item><widget class="QCheckBox" name="sendStringDisplayCheckBox"><property name="text"><string>显示发送字符串</string></property></widget></item>
+            <item><widget class="QComboBox" name="sendColorComboBox"><property name="maximumSize"><size><width>76</width><height>16777215</height></size></property><item><property name="text"><string>橙色</string></property></item><item><property name="text"><string>青色</string></property></item><item><property name="text"><string>粉色</string></property></item></widget></item>
+           </layout>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="terminalModeLayout">
+            <item><widget class="QCheckBox" name="checkBox_5"><property name="text"><string>终端模式</string></property><property name="checked"><bool>true</bool></property></widget></item>
+            <item><spacer name="terminalSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>20</width><height>20</height></size></property></spacer></item>
+            <item><widget class="QToolButton" name="terminalEditButton"><property name="text"><string>⌁</string></property></widget></item>
+           </layout>
+          </item>
+          <item><widget class="QCheckBox" name="autoOpenCheckBox"><property name="text"><string>自动打开串口</string></property><property name="toolTip"><string>启动后或设备出现时自动打开所选串口</string></property></widget></item>
+          <item><widget class="QCheckBox" name="autoReconnectCheckBox"><property name="text"><string>自动重连</string></property><property name="checked"><bool>true</bool></property></widget></item>
+          <item><widget class="QLabel" name="fileInfoLabel"><property name="text"><string/></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+          <item><widget class="QProgressBar" name="fileSendProgressBar"><property name="value"><number>0</number></property><property name="visible"><bool>false</bool></property><property name="textVisible"><bool>false</bool></property></widget></item>
+          <item><spacer name="sideBottomSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>20</width><height>40</height></size></property></spacer></item>
+             </layout>
+            </widget>
+           </item>
+          </layout>
+         </widget>
         </widget>
        </item>
        <item>
-        <widget class="QPushButton" name="clearTextButton">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="text">
-          <string>Clear Text</string>
-         </property>
+        <widget class="QFrame" name="terminalFrame">
+         <layout class="QVBoxLayout" name="terminalLayout">
+          <property name="spacing"><number>0</number></property>
+          <property name="leftMargin"><number>0</number></property>
+          <property name="topMargin"><number>0</number></property>
+          <property name="rightMargin"><number>0</number></property>
+          <property name="bottomMargin"><number>0</number></property>
+          <item><widget class="QTextBrowser" name="recvBrowser"><property name="font"><font><family>Consolas</family><pointsize>12</pointsize></font></property><property name="openExternalLinks"><bool>false</bool></property></widget></item>
+         </layout>
         </widget>
-       </item>
-      </layout>
-     </widget>
-    </item>
-    <item row="0" column="0" colspan="4">
-     <widget class="QGroupBox" name="groupBox_4">
-      <property name="sizePolicy">
-       <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-        <horstretch>0</horstretch>
-        <verstretch>1</verstretch>
-       </sizepolicy>
-      </property>
-      <property name="title">
-       <string/>
-      </property>
-      <layout class="QGridLayout" name="gridLayout_3">
-       <item row="0" column="0">
-        <widget class="QTextBrowser" name="recvBrowser">
-         <property name="font">
-          <font>
-           <family>Courier New</family>
-           <pointsize>12</pointsize>
-          </font>
-         </property>
-         <property name="inputMethodHints">
-          <set>Qt::ImhDate|Qt::ImhMultiLine|Qt::ImhTime</set>
-         </property>
-         <property name="html">
-          <string>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
-&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
-p, li { white-space: pre-wrap; }
-&lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:'Courier New'; font-size:12pt; font-weight:400; font-style:normal;&quot;&gt;
-&lt;p style=&quot;-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; font-family:'SimSun'; font-size:9pt;&quot;&gt;&lt;br /&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-         </property>
-        </widget>
-       </item>
-      </layout>
-     </widget>
-    </item>
-    <item row="1" column="2" colspan="2">
-     <widget class="QGroupBox" name="groupBox_3">
-      <property name="sizePolicy">
-       <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-        <horstretch>1</horstretch>
-        <verstretch>0</verstretch>
-       </sizepolicy>
-      </property>
-      <property name="minimumSize">
-       <size>
-        <width>0</width>
-        <height>90</height>
-       </size>
-      </property>
-      <property name="maximumSize">
-       <size>
-        <width>16777215</width>
-        <height>150</height>
-       </size>
-      </property>
-      <property name="title">
-       <string/>
-      </property>
-      <layout class="QVBoxLayout" name="sendAreaVLayout">
-       <property name="spacing">
-        <number>4</number>
-       </property>
-       <item>
-        <layout class="QHBoxLayout" name="sendRow">
-         <item>
-          <widget class="QPushButton" name="sendButton">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="text">
-            <string>Send</string>
-           </property>
-           <property name="icon">
-            <iconset resource="res.qrc">
-             <normaloff>:/logo/send.ico</normaloff>:/logo/send.ico</iconset>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QPushButton" name="sendFileButton">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="text">
-            <string>Send File</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLineEdit" name="send_lineEdit">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="font">
-            <font>
-             <family>Courier New</family>
-             <pointsize>12</pointsize>
-            </font>
-           </property>
-           <property name="text">
-            <string/>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignLeft|Qt::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QPushButton" name="customSendButton">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="text">
-            <string>Extend</string>
-           </property>
-           <property name="checkable">
-            <bool>true</bool>
-           </property>
-          </widget>
-         </item>
-        </layout>
-       </item>
-       <item>
-        <layout class="QHBoxLayout" name="optionsRow">
-         <item>
-          <widget class="QCheckBox" name="hexSendCheckBox">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="text">
-            <string>Hex Send</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QCheckBox" name="hexRecvCheckBox">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="text">
-            <string>Hex Show</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QCheckBox" name="checkBox_3">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="text">
-            <string>Timer</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLineEdit" name="lineEdit">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="minimumSize">
-            <size>
-             <width>60</width>
-             <height>0</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>80</width>
-             <height>16777215</height>
-            </size>
-           </property>
-           <property name="text">
-            <string>1000</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="label">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="text">
-            <string>ms</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QCheckBox" name="checkBox_5">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="text">
-            <string>Send with LFCR</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <spacer name="horizontalSpacer_send">
-           <property name="orientation">
-            <enum>Qt::Horizontal</enum>
-           </property>
-           <property name="sizeHint" stdset="0">
-            <size>
-             <width>40</width>
-             <height>20</height>
-            </size>
-           </property>
-          </spacer>
-         </item>
-        </layout>
-       </item>
-       <item>
-        <layout class="QHBoxLayout" name="fileRow">
-         <item>
-          <widget class="QLabel" name="fileInfoLabel">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="text">
-            <string/>
-           </property>
-           <property name="styleSheet">
-            <string>color: #555;</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QProgressBar" name="fileSendProgressBar">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="maximum">
-            <number>100</number>
-           </property>
-           <property name="value">
-            <number>0</number>
-           </property>
-           <property name="visible">
-            <bool>false</bool>
-           </property>
-          </widget>
-         </item>
-        </layout>
        </item>
       </layout>
      </widget>
     </item>
    </layout>
   </widget>
-  <widget class="QMenuBar" name="menuBar">
-   <property name="geometry">
-    <rect>
-     <x>0</x>
-     <y>0</y>
-     <width>2285</width>
-     <height>34</height>
-    </rect>
-   </property>
-   <widget class="QMenu" name="menuMenu_2">
-    <property name="title">
-     <string>Menu</string>
-    </property>
-    <addaction name="actionPreferences"/>
-    <addaction name="actionCustomSend"/>
-    <addaction name="actionWaveform"/>
-    <addaction name="actionShowTimestamp"/>
-    <addaction name="separator"/>
-    <addaction name="actionExit"/>
-   </widget>
-   <widget class="QMenu" name="menu">
-    <property name="title">
-     <string>About</string>
-    </property>
-    <addaction name="actionAboutInfo"/>
-   </widget>
-   <addaction name="menuMenu_2"/>
-   <addaction name="menu"/>
-  </widget>
   <widget class="QStatusBar" name="statusBar"/>
-  <action name="actionPreferences">
-   <property name="checkable">
-    <bool>false</bool>
-   </property>
-   <property name="icon">
-    <iconset resource="res.qrc">
-     <normaloff>:/logo/logo</normaloff>:/logo/logo</iconset>
-   </property>
-   <property name="text">
-    <string>Preferences</string>
-   </property>
-  </action>
-  <action name="actionExit">
-   <property name="icon">
-    <iconset resource="res.qrc">
-     <normaloff>:/logo/logo</normaloff>:/logo/logo</iconset>
-   </property>
-   <property name="text">
-    <string>Exit</string>
-   </property>
-  </action>
-  <action name="actionAboutInfo">
-   <property name="icon">
-    <iconset resource="res.qrc">
-     <normaloff>:/logo/logo</normaloff>:/logo/logo</iconset>
-   </property>
-   <property name="text">
-    <string>Version Info</string>
-   </property>
-  </action>
-  <action name="actionCustomSend">
-   <property name="icon">
-    <iconset resource="res.qrc">
-     <normaloff>:/logo/logo</normaloff>:/logo/logo</iconset>
-   </property>
-   <property name="text">
-    <string>Custom Send Panel</string>
-   </property>
-  </action>
-  <action name="actionShowTimestamp">
-   <property name="icon">
-    <iconset resource="res.qrc">
-     <normaloff>:/logo/logo</normaloff>:/logo/logo</iconset>
-   </property>
-   <property name="text">
-    <string>ShowTimestamp</string>
-   </property>
-  </action>
-  <action name="actionWaveform">
-   <property name="icon">
-    <iconset resource="res.qrc">
-     <normaloff>:/logo/logo</normaloff>:/logo/logo</iconset>
-   </property>
-   <property name="text">
-    <string>Waveform Display</string>
-   </property>
-  </action>
+  <action name="actionPreferences"><property name="text"><string>终端字体</string></property></action>
+  <action name="actionExit"><property name="text"><string>退出</string></property></action>
+  <action name="actionAboutInfo"><property name="text"><string>版本信息</string></property></action>
+  <action name="actionCustomSend"><property name="text"><string>扩展命令</string></property></action>
+  <action name="actionShowTimestamp"><property name="text"><string>显示时间戳</string></property></action>
+  <action name="actionWaveform"><property name="text"><string>波形显示</string></property></action>
  </widget>
- <layoutdefault spacing="2" margin="2"/>
- <resources>
-  <include location="res.qrc"/>
- </resources>
+ <resources><include location="res.qrc"/></resources>
  <connections/>
 </ui>

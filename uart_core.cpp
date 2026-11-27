@@ -8,8 +8,15 @@ QString UART_PATH_FILE = "./UartDebugFile";
 
 namespace UartNamespace {
 Uartcore::Uartcore(QObject *parent) : QObject(parent), ring_buffer_(UART_RING_BUFFER_SIZE){
-  serial_port_ = new QSerialPort;
-  (void)parent;
+  serial_port_ = new QSerialPort(this);
+  connect(serial_port_, &QSerialPort::readyRead,
+          this, &Uartcore::ReadUpperCpuUartData);
+  connect(serial_port_, QOverload<QSerialPort::SerialPortError>::of(&QSerialPort::errorOccurred),
+          this, [this](QSerialPort::SerialPortError error) {
+    if (error != QSerialPort::NoError) {
+      emit SerialErrorSignal(static_cast<int>(error), serial_port_->errorString());
+    }
+  });
 
   Worker *worker = new Worker;
   worker->SetUartCoreObj(this);
@@ -31,13 +38,15 @@ Uartcore::Uartcore(QObject *parent) : QObject(parent), ring_buffer_(UART_RING_BU
 Uartcore::~Uartcore() {
   workerThread.quit();
   workerThread.wait();
-  qDebug()<<"~Uartcore" << endl;
 }
 
 void Uartcore::UnInit() {
-  delete serial_port_;
-  serial_port_ = nullptr;
-  qDebug()<<"UnInit" << endl;
+  if (serial_port_) {
+    if (serial_port_->isOpen()) {
+      serial_port_->close();
+    }
+    serial_port_ = nullptr;
+  }
 }
 
 QStringList Uartcore::UartPortScan() {
@@ -50,25 +59,29 @@ QStringList Uartcore::UartPortScan() {
 }
 
 bool Uartcore::open(QString serial_name, int baud_rate, int data_bit, int parity_bit, int stop_bit, int flow_control) {
+  if (!serial_port_) return false;
+  if (serial_port_->isOpen()) serial_port_->close();
+
   serial_port_->setPortName(serial_name);
-  if (serial_port_->open(QIODevice::ReadWrite)) {
-    serial_port_->setBaudRate(baud_rate);
-    serial_port_->setDataBits((QSerialPort::DataBits)data_bit );
-    serial_port_->setParity((QSerialPort::Parity)parity_bit );
-    serial_port_->setStopBits((QSerialPort::StopBits)stop_bit );
-    serial_port_->setFlowControl((QSerialPort::FlowControl)flow_control );
-    //serial_port_->setReadBufferSize(0);//設置緩衝區大小為無窮大
-    connect(serial_port_, SIGNAL(readyRead()), this, SLOT(ReadUpperCpuUartData()));
-
-    SaveFileInit(serial_name, UART_PATH_FILE);
-
-    return true;
+  if (!serial_port_->setBaudRate(baud_rate) ||
+      !serial_port_->setDataBits(static_cast<QSerialPort::DataBits>(data_bit)) ||
+      !serial_port_->setParity(static_cast<QSerialPort::Parity>(parity_bit)) ||
+      !serial_port_->setStopBits(static_cast<QSerialPort::StopBits>(stop_bit)) ||
+      !serial_port_->setFlowControl(static_cast<QSerialPort::FlowControl>(flow_control))) {
+    return false;
   }
 
-  return false;
+  if (!serial_port_->open(QIODevice::ReadWrite)) {
+    return false;
+  }
+
+  SaveFileInit(serial_name, UART_PATH_FILE);
+  if (save_received_data_) EnsureReceiveLogOpen();
+  return true;
 }
 
 void Uartcore::SaveFileInit(QString serial_name, QString &folder_path) {
+  if (save_file_.isOpen()) save_file_.close();
   QDateTime currentDateTime = QDateTime::currentDateTime();
   QString file_name = serial_name + "_" + currentDateTime.toString("yyyy-MM-dd-hh-mm-ss") + "_File.txt";
   // 确保文件夹路径以斜杠开头和结尾
@@ -82,8 +95,9 @@ void Uartcore::SaveFileInit(QString serial_name, QString &folder_path) {
   // 确保文件夹存在，如果不存在则创建
   QDir dir(folder_path);
   if (!dir.exists()) {
-    if (!dir.mkpath(".")) { // 使用"."来创建当前路径
-      qDebug() << "无法创建文件夹：" << folder_path;
+    if (!dir.mkpath(".")) {
+      emit ReceiveLogErrorSignal(QString::fromUtf8("无法创建接收日志目录: ") + folder_path);
+      save_file_.setFileName(QString());
       return;
     }
   }
@@ -91,24 +105,75 @@ void Uartcore::SaveFileInit(QString serial_name, QString &folder_path) {
 }
 
 void Uartcore::close() {
+  if (save_file_.isOpen()) save_file_.close();
+  if (!serial_port_ || !serial_port_->isOpen()) return;
   serial_port_->clear();
   serial_port_->close();
 }
 
-void Uartcore::write(QByteArray &data){
-  serial_port_->write(data);
+qint64 Uartcore::write(const QByteArray &data){
+  if (!serial_port_ || !serial_port_->isOpen()) return -1;
+  return serial_port_->write(data);
+}
+
+bool Uartcore::isOpen() const {
+  return serial_port_ && serial_port_->isOpen();
+}
+
+void Uartcore::setSaveReceivedData(bool enabled) {
+  save_received_data_ = enabled;
+  if (!enabled) {
+    if (save_file_.isOpen()) save_file_.close();
+  } else if (isOpen()) {
+    EnsureReceiveLogOpen();
+  }
+}
+
+bool Uartcore::saveReceivedData() const {
+  return save_received_data_;
+}
+
+QString Uartcore::receiveLogFilePath() const {
+  return save_file_.fileName();
+}
+
+bool Uartcore::setDataTerminalReady(bool enabled) {
+  return serial_port_ && serial_port_->isOpen() && serial_port_->setDataTerminalReady(enabled);
+}
+
+bool Uartcore::setRequestToSend(bool enabled) {
+  return serial_port_ && serial_port_->isOpen() && serial_port_->setRequestToSend(enabled);
+}
+
+QSerialPort::PinoutSignals Uartcore::pinoutSignals() {
+  if (!serial_port_ || !serial_port_->isOpen()) return QSerialPort::NoSignal;
+  return serial_port_->pinoutSignals();
+}
+
+bool Uartcore::EnsureReceiveLogOpen() {
+  if (!save_received_data_) return false;
+  if (save_file_.isOpen()) return true;
+  if (save_file_.fileName().isEmpty()) {
+    save_received_data_ = false;
+    emit ReceiveLogErrorSignal(QString::fromUtf8("接收日志文件路径无效"));
+    return false;
+  }
+  if (save_file_.open(QIODevice::WriteOnly | QIODevice::Append)) return true;
+
+  save_received_data_ = false;
+  emit ReceiveLogErrorSignal(QString::fromUtf8("无法写入接收日志: ") + save_file_.fileName());
+  return false;
 }
 
 void Uartcore::SaveUartReadDataToFile(const QByteArray data, size_t data_length) {
-  if (save_file_.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Append)) {
-    QTextStream out(&save_file_);
-    for (size_t i = 0; i < data_length; i++) {
-      out << data[i];
-    }
-    save_file_.close();
-  } else {
-    qDebug() << "无法打开文件";
-  }
+  if (data_length == 0 || !EnsureReceiveLogOpen()) return;
+  const qint64 expected = static_cast<qint64>(data_length);
+  if (save_file_.write(data.constData(), expected) == expected) return;
+
+  const QString path = save_file_.fileName();
+  save_file_.close();
+  save_received_data_ = false;
+  emit ReceiveLogErrorSignal(QString::fromUtf8("接收日志写入不完整: ") + path);
 }
 
 // 读取下位机发来数据
@@ -123,7 +188,9 @@ void Uartcore::ReadUpperCpuUartData() {
 }
 
 void Uartcore::UartBufferWrite(QByteArray data) {
-  ring_buffer_.write(data, data.size());
+  if (!ring_buffer_.write(data, data.size())) {
+    qWarning() << "串口接收缓冲区已满，丢弃" << data.size() << "字节";
+  }
 }
 
 void Uartcore::UartBufferReady() {
@@ -132,13 +199,12 @@ void Uartcore::UartBufferReady() {
 
 QByteArray Uartcore::UartBufferRead() {
   QByteArray read;
-  char ringbuffer[UART_RING_BUFFER_SIZE];
-  int read_length = sizeof(ringbuffer);
-  if (ring_buffer_.read( (char*)ringbuffer, read_length)) {
-    read.append(ringbuffer, read_length);
+  char chunk[4096];
+  while (!ring_buffer_.isEmpty()) {
+    int readLength = static_cast<int>(sizeof(chunk));
+    if (!ring_buffer_.read(chunk, readLength)) break;
+    read.append(chunk, readLength);
   }
-
-  qDebug() << "UartBufferRead:" << read;
   return read;
 }
 
@@ -146,24 +212,26 @@ void Uartcore::UartReadBufferClean(){
 
 }
 
-QByteArray Uartcore::HexStringToByteArray(QString HexString)
+QByteArray Uartcore::HexStringToByteArray(QString hexString)
 {
-  bool ok;
-  QByteArray data;
-  HexString = HexString.trimmed();
-  HexString = HexString.simplified();
-  QStringList sl = HexString.split(" ");
+  QString compact = hexString.trimmed();
+  compact.remove(QRegExp("0[xX]"));
+  compact.remove(QRegExp("[\\s,;:_-]"));
 
-  foreach (QString s, sl){
-    if(!s.isEmpty()){
-      char c = static_cast<char>(s.toInt(&ok, 16) & 0xFF);
-      if(ok){
-        data.append(c);
-      } else {
-        QMessageBox::warning(nullptr, tr("Error: "),
-        QString(tr("Illegal hex string:"))+ QString(" \"%1\"").arg(s));
-      }
-    }
+  if (compact.isEmpty()) return QByteArray();
+  if (compact.size() % 2 != 0 || !QRegExp("[0-9A-Fa-f]+").exactMatch(compact)) {
+    QMessageBox::warning(nullptr, tr("Error"),
+      tr("Illegal hex string: \"%1\". Use byte pairs such as AA 55 or AA55.").arg(hexString));
+    return QByteArray();
+  }
+
+  QByteArray data;
+  data.reserve(compact.size() / 2);
+  for (int i = 0; i < compact.size(); i += 2) {
+    bool ok = false;
+    const int value = compact.mid(i, 2).toInt(&ok, 16);
+    if (!ok) return QByteArray();
+    data.append(static_cast<char>(value));
   }
   return data;
 }
