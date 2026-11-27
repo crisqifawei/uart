@@ -16,7 +16,7 @@
 
 ## 软件界面
 
-![Uart Debug Assistant 软件界面](image.png)
+![输入图片说明](image.png)
 
 ## 主要功能
 
