@@ -1,6 +1,10 @@
 *.user
 *.qm
 build-*/
+.qt-tools/
 package-windows/
 dist/
 logo.icns
+
+.DS_Store
+aqtinstall.log

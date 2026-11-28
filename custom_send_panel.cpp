@@ -1,6 +1,7 @@
 #include "custom_send_panel.h"
 #include <QDebug>
 #include <QMessageBox>
+#include <QRegularExpression>
 
 CustomSendPanel::CustomSendPanel(QWidget *parent) : QWidget(parent),
   loopCurrentRow_(0),
@@ -156,10 +157,10 @@ void CustomSendPanel::initUI()
 QByteArray CustomSendPanel::hexStringToByteArray(const QString &hexStr)
 {
   QString compact = hexStr.trimmed();
-  compact.remove(QRegExp("0[xX]"));
-  compact.remove(QRegExp("[\\s,;:_-]"));
+  compact.remove(QRegularExpression("0[xX]"));
+  compact.remove(QRegularExpression("[\\s,;:_-]"));
   if (compact.isEmpty()) return QByteArray();
-  if (compact.size() % 2 != 0 || !QRegExp("[0-9A-Fa-f]+").exactMatch(compact)) {
+  if (compact.size() % 2 != 0 || !QRegularExpression("^[0-9A-Fa-f]+$").match(compact).hasMatch()) {
     QMessageBox::warning(this, QString::fromUtf8("HEX 格式错误"),
                          QString::fromUtf8("请输入字节对，例如 AA 55 或 AA55。"));
     return QByteArray();

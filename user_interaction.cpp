@@ -16,6 +16,7 @@
 #include <QTextBlock>
 #include <QScreen>
 #include <QWindow>
+#include <QRegularExpression>
 #include "uart_interaction.h"
 #include "ui_uart_interface.h"
 
@@ -1307,7 +1308,7 @@ void serial::UartShowWithTimestamp(QByteArray &display_read_data) {
     }
     if (text.isEmpty()) return;
 
-    QStringList lines = text.split(QRegExp("\\r\\n|\\n|\\r"));
+    QStringList lines = text.split(QRegularExpression("\\r\\n|\\n|\\r"));
     for (const QString &line : lines) {
       ui->recvBrowser->append(coloredTimestamp + line.toHtmlEscaped());
     }
@@ -1391,7 +1392,7 @@ void serial::DisplayBufferedData() {
       while (text.endsWith('\n') || text.endsWith('\r')) {
         text.chop(1);
       }
-      const QStringList lines = text.split(QRegExp("\\r\\n|\\n|\\r"));
+      const QStringList lines = text.split(QRegularExpression("\\r\\n|\\n|\\r"));
       ui->recvBrowser->moveCursor(QTextCursor::End);
       for (const QString &line : lines) {
         ui->recvBrowser->insertPlainText(line + "\n");

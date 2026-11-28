@@ -247,11 +247,11 @@ void Uartcore::UartReadBufferClean(){
 QByteArray Uartcore::HexStringToByteArray(QString hexString)
 {
   QString compact = hexString.trimmed();
-  compact.remove(QRegExp("0[xX]"));
-  compact.remove(QRegExp("[\\s,;:_-]"));
+  compact.remove(QRegularExpression("0[xX]"));
+  compact.remove(QRegularExpression("[\\s,;:_-]"));
 
   if (compact.isEmpty()) return QByteArray();
-  if (compact.size() % 2 != 0 || !QRegExp("[0-9A-Fa-f]+").exactMatch(compact)) {
+  if (compact.size() % 2 != 0 || !QRegularExpression("^[0-9A-Fa-f]+$").match(compact).hasMatch()) {
     QMessageBox::warning(nullptr, tr("Error"),
       tr("Illegal hex string: \"%1\". Use byte pairs such as AA 55 or AA55.").arg(hexString));
     return QByteArray();

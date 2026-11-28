@@ -1,0 +1,70 @@
+name: Build macOS Intel DMG
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'build_macos.sh'
+      - 'MySerial.pro'
+      - '*.cpp'
+      - '*.h'
+      - '*.ui'
+      - '*.qrc'
+      - 'MySerial_zh_CN.ts'
+      - '.github/workflows/build-macos-intel.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-intel:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Qt 6.8.2 (x86_64)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.2'
+          host: 'mac'
+          target: 'desktop'
+          arch: 'clang_64'
+          modules: 'qt5compat qtserialport'
+          set-env: true
+
+      - name: Verify toolchain
+        run: |
+          uname -m
+          qmake -v
+          command -v qmake
+          command -v macdeployqt
+          command -v lrelease
+          lipo -info "$(qmake -query QT_INSTALL_LIBS)/QtCore.framework/Versions/A/QtCore"
+
+      - name: Build Intel DMG
+        run: |
+          chmod +x build_macos.sh
+          QMAKE_APPLE_DEVICE_ARCHS=x86_64 ./build_macos.sh
+
+      - name: Verify DMG
+        run: |
+          DMG="dist/UartDebugAssistant-1.0.2-macOS-intel.dmg"
+          test -f "$DMG"
+          hdiutil verify "$DMG"
+          codesign --verify --deep --strict build-macos-release/UartDebugAssistant.app
+          shasum -a 256 "$DMG" | tee "$DMG.sha256.txt"
+
+      - name: Upload DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: UartDebugAssistant-1.0.2-macOS-intel
+          path: |
+            dist/UartDebugAssistant-1.0.2-macOS-intel.dmg
+            dist/UartDebugAssistant-1.0.2-macOS-intel.dmg.sha256.txt
+          if-no-files-found: error
+          retention-days: 90

@@ -47,6 +47,20 @@ echo "[2/2] Building..."
 NPROC=$(nproc 2>/dev/null || echo 4)
 make -j"$NPROC"
 
+echo "[2/2] Building translations..."
+LRELEASE=""
+for candidate in "$(command -v lrelease6 || true)" "$(command -v lrelease || true)" /usr/lib/qt6/bin/lrelease; do
+    if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+        LRELEASE="$candidate"
+        break
+    fi
+done
+if [ -n "$LRELEASE" ]; then
+    "$LRELEASE" "$SRC_DIR/MySerial_zh_CN.ts" -qm MySerial_zh_CN.qm
+else
+    echo " WARNING: lrelease not found, translation file was not generated."
+fi
+
 echo ""
 echo "============================================"
 if [ -f "UartDebugAssistant" ]; then

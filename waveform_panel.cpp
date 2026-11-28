@@ -4,7 +4,7 @@
 #include <QtMath>
 #include <QDebug>
 
-static QFont waveformFixedFont(int pointSize, int weight = QFont::Normal)
+static QFont waveformFixedFont(int pointSize, QFont::Weight weight = QFont::Normal)
 {
   QFont font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
   font.setPointSize(pointSize);
