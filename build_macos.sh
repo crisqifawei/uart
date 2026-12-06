@@ -21,7 +21,7 @@ case "$DMG_ARCH" in
     "x86_64 arm64"|"arm64 x86_64") DMG_ARCH="universal" ;;
     *) DMG_ARCH="$(printf '%s' "$DMG_ARCH" | tr ' ' '_')" ;;
 esac
-DMG_NAME="UartDebugAssistant-1.0.2-macOS-${DMG_ARCH}.dmg"
+DMG_NAME="UartDebugAssistant-1.0.3-macOS-${DMG_ARCH}.dmg"
 
 for tool in qmake make macdeployqt lrelease codesign ditto hdiutil sips iconutil; do
     if ! command -v "$tool" >/dev/null 2>&1; then
@@ -61,7 +61,7 @@ rm -rf "$DMG_STAGE"
 mkdir -p "$DMG_STAGE" "$DIST_DIR"
 ditto UartDebugAssistant.app "$DMG_STAGE/UartDebugAssistant.app"
 ln -s /Applications "$DMG_STAGE/Applications"
-hdiutil create -volname "UartDebugAssistant 1.0.2" \
+hdiutil create -volname "UartDebugAssistant 1.0.3" \
     -srcfolder "$DMG_STAGE" -ov -format UDZO \
     "$DIST_DIR/$DMG_NAME"
 rm -rf "$DMG_STAGE"

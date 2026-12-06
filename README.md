@@ -2,13 +2,13 @@
 
 基于 Qt Widgets 开发的跨平台串口调试助手，支持 Windows、Ubuntu/Linux 和 macOS。项目提供终端交互、HEX 收发、自动断帧、定时发送、文件发送、扩展命令、串口波形显示、日志记录和自动重连等功能。
 
-当前版本：`1.0.2`
+当前版本：`1.0.3`
 
 ## Windows 安装包
 
 适用于 64 位 Windows，无需预先安装 Qt，也不需要管理员权限。
 
-- [下载 UartDebugAssistant-Setup-1.0.2.exe](dist/UartDebugAssistant-Setup-1.0.2.exe)
+- [下载 UartDebugAssistant-Setup-1.0.3.exe](dist/UartDebugAssistant-Setup-1.0.3.exe)
 - 默认安装目录：`%LOCALAPPDATA%\Programs\UartDebugAssistant`
 - SHA256：`262CD82383D34E5536C8526BFB394A0973066F6CE0A7DD25B9AC86606C8A8695`
 
@@ -160,7 +160,7 @@ build_windows_installer.bat
 脚本会完成 Release 编译、Qt/MinGW 依赖收集、中文翻译生成和 Inno Setup 编译，输出：
 
 ```text
-dist\UartDebugAssistant-Setup-1.0.2.exe
+dist\UartDebugAssistant-Setup-1.0.3.exe
 ```
 
 成功后控制台会显示安装包大小、负载文件数和 SHA256。

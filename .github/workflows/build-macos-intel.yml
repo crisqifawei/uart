@@ -53,7 +53,7 @@ jobs:
 
       - name: Verify DMG
         run: |
-          DMG="dist/UartDebugAssistant-1.0.2-macOS-intel.dmg"
+          DMG="dist/UartDebugAssistant-1.0.3-macOS-intel.dmg"
           test -f "$DMG"
           hdiutil verify "$DMG"
           codesign --verify --deep --strict build-macos-release/UartDebugAssistant.app
@@ -62,9 +62,9 @@ jobs:
       - name: Upload DMG
         uses: actions/upload-artifact@v4
         with:
-          name: UartDebugAssistant-1.0.2-macOS-intel
+          name: UartDebugAssistant-1.0.3-macOS-intel
           path: |
-            dist/UartDebugAssistant-1.0.2-macOS-intel.dmg
-            dist/UartDebugAssistant-1.0.2-macOS-intel.dmg.sha256.txt
+            dist/UartDebugAssistant-1.0.3-macOS-intel.dmg
+            dist/UartDebugAssistant-1.0.3-macOS-intel.dmg.sha256.txt
           if-no-files-found: error
           retention-days: 90

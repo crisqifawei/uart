@@ -12,7 +12,7 @@ greaterThan(QT_MAJOR_VERSION, 5): QT += core5compat
 CONFIG += c++11
 TARGET = UartDebugAssistant
 TEMPLATE = app
-VERSION = 1.0.2
+VERSION = 1.0.3
 
 # Windows 特有配置
 win32 {

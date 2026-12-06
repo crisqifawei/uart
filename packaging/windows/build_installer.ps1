@@ -1,5 +1,6 @@
 param(
-    [string]$Version = '1.0.2'
+    [string]$Version = '1.0.3',
+    [string]$QtRoot = 'C:\msys64\ucrt64'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,16 +13,16 @@ $appDir = Join-Path $workDir 'app'
 $distDir = Join-Path $rootDir 'dist'
 $installerScript = Join-Path $PSScriptRoot 'UartDebugAssistant.iss'
 $installerPath = Join-Path $distDir ("UartDebugAssistant-Setup-$Version.exe")
+$portableZipPath = Join-Path $distDir ("UartDebugAssistant-Portable-$Version.zip")
 
-$qtRoot = 'D:\Qt\5.15.2\mingw81_64'
-$qtBin = Join-Path $qtRoot 'bin'
-$qtPlugins = Join-Path $qtRoot 'plugins'
-$mingwBin = 'D:\Qt\Tools\mingw810_64\bin'
-$qmake = Join-Path $qtBin 'qmake.exe'
-$make = Join-Path $mingwBin 'mingw32-make.exe'
-$lrelease = Join-Path $qtBin 'lrelease.exe'
+# MSYS2 UCRT64 环境：Qt 6 + GCC 工具链（安装：pacman -S mingw-w64-ucrt-x86_64-{qt6-base,qt6-svg,qt6-serialport,qt6-5compat,qt6-tools,qt6-imageformats,make}）
+$binDir = Join-Path $QtRoot 'bin'
+$qmake = Join-Path $binDir 'qmake6.exe'
+$make = Join-Path $binDir 'mingw32-make.exe'
+$lrelease = Join-Path $binDir 'lrelease.exe'
+$windeployqt = Join-Path $binDir 'windeployqt.exe'
 
-foreach ($tool in @($qmake, $make)) {
+foreach ($tool in @($qmake, $make, $lrelease, $windeployqt)) {
     if (-not (Test-Path -LiteralPath $tool -PathType Leaf)) {
         throw "Required tool not found: $tool"
     }
@@ -33,8 +34,17 @@ if (Get-Process -Name UartDebugAssistant -ErrorAction SilentlyContinue) {
     throw 'Please close UartDebugAssistant before building the installer.'
 }
 
-$env:Path = $mingwBin + ';' + $qtBin + ';' + $env:Path
-& $qmake -o (Join-Path $buildDir 'Makefile') (Join-Path $rootDir 'MySerial.pro') -spec win32-g++ 'CONFIG+=release'
+if (Test-Path -LiteralPath $buildDir) {
+    $fullBuildDir = [System.IO.Path]::GetFullPath($buildDir)
+    if (-not $fullBuildDir.StartsWith($rootDir, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "Refusing to clear unexpected directory: $fullBuildDir"
+    }
+    [System.IO.Directory]::Delete($fullBuildDir, $true)
+}
+New-Item -ItemType Directory -Path $buildDir -Force | Out-Null
+
+$env:Path = $binDir + ';' + $env:Path
+& $qmake -o (Join-Path $buildDir 'Makefile') (Join-Path $rootDir 'MySerial.pro') 'CONFIG+=release'
 if ($LASTEXITCODE -ne 0) { throw "qmake failed with exit code $LASTEXITCODE" }
 & $make -C $buildDir -j $env:NUMBER_OF_PROCESSORS release
 if ($LASTEXITCODE -ne 0) { throw "mingw32-make failed with exit code $LASTEXITCODE" }
@@ -54,37 +64,31 @@ if (Test-Path -LiteralPath $workDir) {
 New-Item -ItemType Directory -Path $appDir, $distDir -Force | Out-Null
 Copy-Item -LiteralPath $sourceExe -Destination (Join-Path $appDir 'UartDebugAssistant.exe') -Force
 
-$runtimeFiles = @(
-    'Qt5Core.dll', 'Qt5Gui.dll', 'Qt5Widgets.dll', 'Qt5SerialPort.dll', 'Qt5Svg.dll',
-    'libgcc_s_seh-1.dll', 'libstdc++-6.dll', 'libwinpthread-1.dll'
-)
-foreach ($fileName in $runtimeFiles) {
-    $sourcePath = if ($fileName.StartsWith('Qt5')) { Join-Path $qtBin $fileName } else { Join-Path $mingwBin $fileName }
+& $windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw --dir $appDir (Join-Path $appDir 'UartDebugAssistant.exe')
+if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
+
+$mingwRuntimeFiles = @('libgcc_s_seh-1.dll', 'libstdc++-6.dll', 'libwinpthread-1.dll')
+foreach ($fileName in $mingwRuntimeFiles) {
+    $sourcePath = Join-Path $binDir $fileName
     if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) {
         throw "Runtime dependency not found: $sourcePath"
     }
     Copy-Item -LiteralPath $sourcePath -Destination (Join-Path $appDir $fileName) -Force
 }
 
-$plugins = @(
-    @{ Group = 'platforms'; Name = 'qwindows.dll' },
-    @{ Group = 'iconengines'; Name = 'qsvgicon.dll' },
-    @{ Group = 'imageformats'; Name = 'qico.dll' },
-    @{ Group = 'imageformats'; Name = 'qsvg.dll' }
-)
-foreach ($plugin in $plugins) {
-    $targetPluginDir = Join-Path $appDir $plugin.Group
-    New-Item -ItemType Directory -Path $targetPluginDir -Force | Out-Null
-    $sourcePlugin = Join-Path (Join-Path $qtPlugins $plugin.Group) $plugin.Name
-    if (-not (Test-Path -LiteralPath $sourcePlugin -PathType Leaf)) {
-        throw "Qt plugin not found: $sourcePlugin"
+foreach ($required in @('Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll', 'Qt6SerialPort.dll', 'Qt6Svg.dll', 'Qt6Core5Compat.dll', 'platforms\qwindows.dll')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $appDir $required) -PathType Leaf)) {
+        throw "Deployed file missing: $required"
     }
-    Copy-Item -LiteralPath $sourcePlugin -Destination (Join-Path $targetPluginDir $plugin.Name) -Force
 }
 
-if (Test-Path -LiteralPath $lrelease -PathType Leaf) {
-    & $lrelease (Join-Path $rootDir 'MySerial_zh_CN.ts') -qm (Join-Path $appDir 'MySerial_zh_CN.qm')
-    if ($LASTEXITCODE -ne 0) { throw "lrelease failed with exit code $LASTEXITCODE" }
+& $lrelease (Join-Path $rootDir 'MySerial_zh_CN.ts') -qm (Join-Path $appDir 'MySerial_zh_CN.qm')
+if ($LASTEXITCODE -ne 0) { throw "lrelease failed with exit code $LASTEXITCODE" }
+
+if (Test-Path -LiteralPath $portableZipPath) { Remove-Item -LiteralPath $portableZipPath -Force }
+Compress-Archive -Path (Join-Path $appDir '*') -DestinationPath $portableZipPath -CompressionLevel Optimal
+if (-not (Test-Path -LiteralPath $portableZipPath -PathType Leaf)) {
+    throw "Portable archive not created: $portableZipPath"
 }
 
 $isccCandidates = @(
@@ -108,13 +112,14 @@ if (-not (Test-Path -LiteralPath $installerPath -PathType Leaf)) {
 }
 
 $installer = Get-Item -LiteralPath $installerPath
+$portable = Get-Item -LiteralPath $portableZipPath
 $hash = Get-FileHash -LiteralPath $installerPath -Algorithm SHA256
 $payloadFiles = @(Get-ChildItem -LiteralPath $appDir -Recurse -File)
 $payloadBytes = ($payloadFiles | Measure-Object -Property Length -Sum).Sum
 Write-Host ''
-Write-Host 'Inno Setup installer build SUCCESS'
-Write-Host ("Output        : {0}" -f $installer.FullName)
-Write-Host ("Installer size: {0} bytes" -f $installer.Length)
+Write-Host 'Build SUCCESS'
+Write-Host ("Installer     : {0} ({1} bytes)" -f $installer.FullName, $installer.Length)
+Write-Host ("Portable      : {0} ({1} bytes)" -f $portable.FullName, $portable.Length)
 Write-Host ("Payload files : {0}" -f $payloadFiles.Count)
 Write-Host ("Payload size  : {0} bytes" -f $payloadBytes)
 Write-Host ("SHA256        : {0}" -f $hash.Hash)

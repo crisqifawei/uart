@@ -29,7 +29,7 @@ class serial : public QMainWindow
   Q_OBJECT
 
   #define NO_SERIAL_PORT tr("No Available Serial Port")
-  #define APP_VERSION "V1.0.2"
+  #define APP_VERSION "V1.0.3"
 
 public:
   explicit serial(QWidget *parent = 0);
@@ -123,6 +123,8 @@ private:
   QByteArray terminal_escape_buffer_;
   QTextDecoder *terminal_decoder_ = nullptr;
   bool terminal_overwrite_mode_ = false;
+  bool terminal_line_start_ = true;   // 下一个可见字符是否位于新行首，需要插入时间戳
+  int terminal_prefix_len_ = 0;       // 当前行时间戳前缀长度，退格和覆盖时需要跳过
   QByteArray last_sent_data_;
   QByteArray received_history_;
   bool manual_closing_ = false;

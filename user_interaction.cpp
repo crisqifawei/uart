@@ -444,6 +444,8 @@ void serial::setupFunctionalConnections() {
     delete terminal_decoder_;
     terminal_decoder_ = QTextCodec::codecForLocale()->makeDecoder();
     terminal_overwrite_mode_ = false;
+    terminal_line_start_ = true;
+    terminal_prefix_len_ = 0;
     updateTerminalModeUi();
   });
   connect(ui->hexSendCheckBox, &QCheckBox::toggled, this, [this](bool enabled) {
@@ -571,9 +573,7 @@ bool serial::eventFilter(QObject *watched, QEvent *event) {
 
 void serial::updateTimestampMode() {
   show_timestamp_ = ui->receiveScriptComboBox->currentText() == "Add Timestamp";
-  const bool normalMode = !ui->checkBox_5->isChecked();
-  ui->receiveScriptComboBox->setEnabled(normalMode);
-  ui->receiveScriptEditButton->setEnabled(normalMode && show_timestamp_);
+  ui->receiveScriptEditButton->setEnabled(show_timestamp_);
 }
 
 void serial::updateTerminalModeUi() {
@@ -583,9 +583,6 @@ void serial::updateTerminalModeUi() {
   ui->breakFrameCheckBox->setEnabled(!terminalMode);
   ui->breakFrameLineEdit->setEnabled(!terminalMode && ui->breakFrameCheckBox->isChecked());
   ui->breakMsLabel->setEnabled(!terminalMode && ui->breakFrameCheckBox->isChecked());
-  ui->receiveScriptLabel->setEnabled(!terminalMode);
-  ui->receiveScriptComboBox->setEnabled(!terminalMode);
-  ui->receiveScriptEditButton->setEnabled(!terminalMode && show_timestamp_);
   ui->hexSendCheckBox->setEnabled(!terminalMode);
   ui->sendScriptLabel->setEnabled(!terminalMode);
   ui->sendScriptComboBox->setEnabled(!terminalMode);
@@ -727,6 +724,18 @@ void serial::displayTerminalData(const QByteArray &data) {
 
   QTextCursor cursor(ui->recvBrowser->document());
   cursor.movePosition(QTextCursor::End);
+  // 每行第一个可见字符出现时插入时间戳前缀（与普通模式的接收时间戳一致）
+  auto ensureLineTimestamp = [&]() {
+    if (!terminal_line_start_) return;
+    terminal_line_start_ = false;
+    if (!show_timestamp_) return;
+    QTextCharFormat stampFormat;
+    stampFormat.setForeground(QColor("#65d4f4"));
+    const QString prefix = QString("[%1] ").arg(QDateTime::currentDateTime().toString(timestamp_format_));
+    cursor.insertText(prefix, stampFormat);
+    cursor.setCharFormat(QTextCharFormat());
+    terminal_prefix_len_ = prefix.length();
+  };
   for (int index = 0; index < text.size(); ++index) {
     const QChar character = text[index];
     if (character == '\r') {
@@ -735,8 +744,11 @@ void serial::displayTerminalData(const QByteArray &data) {
         cursor.insertBlock();
         ++index;
         terminal_overwrite_mode_ = false;
+        terminal_line_start_ = true;
+        terminal_prefix_len_ = 0;
       } else {
         cursor.movePosition(QTextCursor::StartOfBlock);
+        cursor.movePosition(QTextCursor::Right, QTextCursor::MoveAnchor, terminal_prefix_len_);
         terminal_overwrite_mode_ = true;
       }
       continue;
@@ -745,20 +757,24 @@ void serial::displayTerminalData(const QByteArray &data) {
       cursor.movePosition(QTextCursor::EndOfBlock);
       cursor.insertBlock();
       terminal_overwrite_mode_ = false;
+      terminal_line_start_ = true;
+      terminal_prefix_len_ = 0;
       continue;
     }
     if (character == '\b' || character.unicode() == 0x7f) {
-      if (cursor.positionInBlock() > 0) cursor.deletePreviousChar();
+      if (cursor.positionInBlock() > terminal_prefix_len_) cursor.deletePreviousChar();
       terminal_overwrite_mode_ = false;
       continue;
     }
     if (character == '\t') {
+      ensureLineTimestamp();
       cursor.insertText("    ");
       terminal_overwrite_mode_ = false;
       continue;
     }
     if (character.unicode() < 0x20) continue;
 
+    ensureLineTimestamp();
     if (terminal_overwrite_mode_ &&
         cursor.positionInBlock() < cursor.block().length() - 1) {
       cursor.movePosition(QTextCursor::NextCharacter, QTextCursor::KeepAnchor);
@@ -1468,6 +1484,8 @@ void serial::on_clearTextButton_clicked(){
   delete terminal_decoder_;
   terminal_decoder_ = QTextCodec::codecForLocale()->makeDecoder();
   terminal_overwrite_mode_ = false;
+  terminal_line_start_ = true;
+  terminal_prefix_len_ = 0;
   ui->recvBrowser->clear();
   ui->recvBrowser->moveCursor(QTextCursor::End);
   ui->statusBar->showMessage(QString::fromUtf8("终端与接收缓存已清空"), 2000);
