@@ -65,7 +65,8 @@ jobs:
           $tail = Get-Content -LiteralPath $log -Tail 40 | Out-String
           Write-Host $tail
           if ($code -ne 0) {
-            Write-Output "::error::aqt install failed (exit=$code, log_size=$size):`n$tail"
+            $tailEscaped = ($tail -replace "`r?`n", '%0A')
+            Write-Output "::error::aqt install failed (exit=$code, log_size=$size): $tailEscaped"
             exit $code
           }
           $qtRoot = 'C:\Qt\6.8.2\win64_mingw'
