@@ -91,7 +91,7 @@ jobs:
 
   build-macos-arm64:
     needs: prepare
-    runs-on: macos-latest
+    runs-on: macos-15
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:

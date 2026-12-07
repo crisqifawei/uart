@@ -35,6 +35,10 @@ $windeployqt = Resolve-Tool @('windeployqt.exe', 'windeployqt6.exe', 'windeployq
 if (-not (Test-Path -LiteralPath $installerScript -PathType Leaf)) {
     throw "Inno Setup script not found: $installerScript"
 }
+$languageFile = Join-Path $PSScriptRoot 'ChineseSimplified.isl'
+if (-not (Test-Path -LiteralPath $languageFile -PathType Leaf)) {
+    throw "Inno Setup language file not found: $languageFile"
+}
 if (Get-Process -Name UartDebugAssistant -ErrorAction SilentlyContinue) {
     throw 'Please close UartDebugAssistant before building the installer.'
 }
