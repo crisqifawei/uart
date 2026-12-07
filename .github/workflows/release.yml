@@ -52,18 +52,21 @@ jobs:
         shell: pwsh
         run: |
           $log = Join-Path $env:RUNNER_TEMP 'aqt-install.log'
-          python -m pip install --upgrade pip 2>&1 | Tee-Object -FilePath $log
-          python -m pip install "aqtinstall==3.3.*" "py7zr==1.1.0" 2>&1 | Tee-Object -FilePath $log -Append
+          python -m pip install --upgrade pip *> $log
+          python -m pip install "aqtinstall==3.3.*" "py7zr==1.1.0" *>> $log
           if ($LASTEXITCODE -ne 0) {
             $tail = Get-Content -LiteralPath $log -Tail 40 | Out-String
             Write-Output "::error::pip install failed:`n$tail"
             exit $LASTEXITCODE
           }
-          python -m aqt install-qt windows desktop 6.8.2 win64_mingw -m qt5compat qtserialport qtsvg qtimageformats -O C:\Qt 2>&1 | Tee-Object -FilePath $log -Append
-          if ($LASTEXITCODE -ne 0) {
-            $tail = Get-Content -LiteralPath $log -Tail 40 | Out-String
-            Write-Output "::error::aqt install failed:`n$tail"
-            exit $LASTEXITCODE
+          python -m aqt install-qt windows desktop 6.8.2 win64_mingw -m qt5compat qtserialport qtsvg qtimageformats -O C:\Qt *>> $log
+          $code = $LASTEXITCODE
+          $size = (Get-Item -LiteralPath $log).Length
+          $tail = Get-Content -LiteralPath $log -Tail 40 | Out-String
+          Write-Host $tail
+          if ($code -ne 0) {
+            Write-Output "::error::aqt install failed (exit=$code, log_size=$size):`n$tail"
+            exit $code
           }
           $qtRoot = 'C:\Qt\6.8.2\win64_mingw'
           if (-not (Test-Path -LiteralPath (Join-Path $qtRoot 'bin\qmake6.exe'))) {
