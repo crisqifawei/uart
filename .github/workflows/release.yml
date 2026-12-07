@@ -1,0 +1,261 @@
+name: Release Build
+
+on:
+  push:
+    tags:
+      - 'V*'
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -nE 's/^VERSION[[:space:]]*=[[:space:]]*//p' MySerial.pro | head -n 1)"
+          if [[ -z "$version" ]]; then
+            echo "VERSION not found in MySerial.pro"
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_NAME" == V* && "${GITHUB_REF_NAME#V}" != "$version" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match MySerial.pro version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Release version: $version"
+
+  build-windows:
+    needs: prepare
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up MSYS2 UCRT64 Qt toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-make
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-qt6-serialport
+            mingw-w64-ucrt-x86_64-qt6-5compat
+            mingw-w64-ucrt-x86_64-qt6-svg
+            mingw-w64-ucrt-x86_64-qt6-imageformats
+            mingw-w64-ucrt-x86_64-qt6-tools
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Build installer and portable zip
+        shell: pwsh
+        run: |
+          & .\packaging\windows\build_installer.ps1 -Version $env:VERSION -QtRoot 'C:\msys64\ucrt64'
+
+      - name: Verify Windows artifacts
+        shell: pwsh
+        run: |
+          $setup = "dist/UartDebugAssistant-Setup-$env:VERSION.exe"
+          $portable = "dist/UartDebugAssistant-Portable-$env:VERSION.zip"
+          foreach ($file in @($setup, $portable)) {
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+              throw "Missing artifact: $file"
+            }
+          }
+          Get-FileHash -LiteralPath $setup, $portable -Algorithm SHA256
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/UartDebugAssistant-Setup-${{ needs.prepare.outputs.version }}.exe
+            dist/UartDebugAssistant-Portable-${{ needs.prepare.outputs.version }}.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  build-macos-arm64:
+    needs: prepare
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.2'
+          host: mac
+          target: desktop
+          arch: clang_64
+          modules: 'qt5compat qtserialport'
+          set-env: true
+
+      - name: Build macOS ARM64 DMG
+        run: |
+          set -euo pipefail
+          chmod +x build_macos.sh
+          QMAKE_APPLE_DEVICE_ARCHS=arm64 ./build_macos.sh
+
+      - name: Verify macOS ARM64 DMG
+        run: |
+          set -euo pipefail
+          dmg="dist/UartDebugAssistant-${VERSION}-macOS-arm64.dmg"
+          test -f "$dmg"
+          hdiutil verify "$dmg"
+          lipo -info build-macos-release/UartDebugAssistant.app/Contents/MacOS/UartDebugAssistant
+          codesign --verify --deep --strict build-macos-release/UartDebugAssistant.app
+          shasum -a 256 "$dmg"
+
+      - name: Upload macOS ARM64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64
+          path: dist/UartDebugAssistant-${{ needs.prepare.outputs.version }}-macOS-arm64.dmg
+          if-no-files-found: error
+          retention-days: 30
+
+  build-macos-intel:
+    needs: prepare
+    runs-on: macos-15-intel
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.2'
+          host: mac
+          target: desktop
+          arch: clang_64
+          modules: 'qt5compat qtserialport'
+          set-env: true
+
+      - name: Build macOS Intel DMG
+        run: |
+          set -euo pipefail
+          chmod +x build_macos.sh
+          QMAKE_APPLE_DEVICE_ARCHS=x86_64 ./build_macos.sh
+
+      - name: Verify macOS Intel DMG
+        run: |
+          set -euo pipefail
+          dmg="dist/UartDebugAssistant-${VERSION}-macOS-intel.dmg"
+          test -f "$dmg"
+          hdiutil verify "$dmg"
+          lipo -info build-macos-release/UartDebugAssistant.app/Contents/MacOS/UartDebugAssistant
+          codesign --verify --deep --strict build-macos-release/UartDebugAssistant.app
+          shasum -a 256 "$dmg"
+
+      - name: Upload macOS Intel artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-intel
+          path: dist/UartDebugAssistant-${{ needs.prepare.outputs.version }}-macOS-intel.dmg
+          if-no-files-found: error
+          retention-days: 30
+
+  build-ubuntu:
+    needs: prepare
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Qt 6 dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            qt6-base-dev \
+            libqt6serialport6-dev \
+            qt6-5compat-dev \
+            qt6-tools-dev-tools
+
+      - name: Build Ubuntu binary
+        run: |
+          set -euo pipefail
+          chmod +x build_ubuntu.sh
+          ./build_ubuntu.sh
+
+      - name: Package Ubuntu artifact
+        run: |
+          set -euo pipefail
+          stage="package-ubuntu"
+          rm -rf "$stage"
+          mkdir -p "$stage"
+          install -m 0755 build-ubuntu-release/UartDebugAssistant "$stage/"
+          install -m 0644 build-ubuntu-release/MySerial_zh_CN.qm "$stage/"
+          archive="dist/UartDebugAssistant-${VERSION}-ubuntu-x86_64.tar.gz"
+          tar -czf "$archive" -C "$stage" .
+          tar -tzf "$archive"
+          sha256sum "$archive"
+
+      - name: Upload Ubuntu artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu
+          path: dist/UartDebugAssistant-${{ needs.prepare.outputs.version }}-ubuntu-x86_64.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    needs:
+      - prepare
+      - build-windows
+      - build-macos-arm64
+      - build-macos-intel
+      - build-ubuntu
+    if: startsWith(github.ref, 'refs/tags/V')
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate checksums
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum UartDebugAssistant-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "UartDebugAssistant $VERSION" \
+              --notes "由 GitHub Actions 自动构建：Windows 安装包/绿色版、macOS ARM64/Intel DMG、Ubuntu x86_64 二进制包。SHA256 见 SHA256SUMS.txt。" \
+              --verify-tag
+          fi

@@ -10,6 +10,11 @@ set -euo pipefail
 
 BUILD_DIR="build-macos-release"
 SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
+APP_VERSION="$(sed -nE 's/^VERSION[[:space:]]*=[[:space:]]*//p' "$SRC_DIR/MySerial.pro" | head -n 1)"
+if [ -z "$APP_VERSION" ]; then
+    echo "ERROR: VERSION not found in MySerial.pro"
+    exit 1
+fi
 ICON_SOURCE="$SRC_DIR/logo_cartoon.png"
 ICON_FILE="$SRC_DIR/logo.icns"
 DIST_DIR="$SRC_DIR/dist"
@@ -21,7 +26,7 @@ case "$DMG_ARCH" in
     "x86_64 arm64"|"arm64 x86_64") DMG_ARCH="universal" ;;
     *) DMG_ARCH="$(printf '%s' "$DMG_ARCH" | tr ' ' '_')" ;;
 esac
-DMG_NAME="UartDebugAssistant-1.0.3-macOS-${DMG_ARCH}.dmg"
+DMG_NAME="UartDebugAssistant-${APP_VERSION}-macOS-${DMG_ARCH}.dmg"
 
 for tool in qmake make macdeployqt lrelease codesign ditto hdiutil sips iconutil; do
     if ! command -v "$tool" >/dev/null 2>&1; then
@@ -61,7 +66,7 @@ rm -rf "$DMG_STAGE"
 mkdir -p "$DMG_STAGE" "$DIST_DIR"
 ditto UartDebugAssistant.app "$DMG_STAGE/UartDebugAssistant.app"
 ln -s /Applications "$DMG_STAGE/Applications"
-hdiutil create -volname "UartDebugAssistant 1.0.3" \
+hdiutil create -volname "UartDebugAssistant ${APP_VERSION}" \
     -srcfolder "$DMG_STAGE" -ov -format UDZO \
     "$DIST_DIR/$DMG_NAME"
 rm -rf "$DMG_STAGE"
