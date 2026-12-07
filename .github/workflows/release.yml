@@ -177,7 +177,7 @@ jobs:
 
   build-ubuntu:
     needs: prepare
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:

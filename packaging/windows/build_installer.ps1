@@ -17,16 +17,21 @@ $portableZipPath = Join-Path $distDir ("UartDebugAssistant-Portable-$Version.zip
 
 # MSYS2 UCRT64 环境：Qt 6 + GCC 工具链（安装：pacman -S mingw-w64-ucrt-x86_64-{qt6-base,qt6-svg,qt6-serialport,qt6-5compat,qt6-tools,qt6-imageformats,make}）
 $binDir = Join-Path $QtRoot 'bin'
-$qmake = Join-Path $binDir 'qmake6.exe'
-$make = Join-Path $binDir 'mingw32-make.exe'
-$lrelease = Join-Path $binDir 'lrelease.exe'
-$windeployqt = Join-Path $binDir 'windeployqt.exe'
-
-foreach ($tool in @($qmake, $make, $lrelease, $windeployqt)) {
-    if (-not (Test-Path -LiteralPath $tool -PathType Leaf)) {
-        throw "Required tool not found: $tool"
+function Resolve-Tool {
+    param([string[]]$Names)
+    foreach ($name in $Names) {
+        $path = Join-Path $binDir $name
+        if (Test-Path -LiteralPath $path -PathType Leaf) {
+            return $path
+        }
     }
+    throw "None of these tools were found in $binDir : $($Names -join ', ')"
 }
+
+$qmake = Resolve-Tool @('qmake6.exe', 'qmake.exe')
+$make = Resolve-Tool @('mingw32-make.exe')
+$lrelease = Resolve-Tool @('lrelease.exe', 'lrelease-qt6.exe')
+$windeployqt = Resolve-Tool @('windeployqt.exe', 'windeployqt6.exe', 'windeployqt-qt6.exe')
 if (-not (Test-Path -LiteralPath $installerScript -PathType Leaf)) {
     throw "Inno Setup script not found: $installerScript"
 }
