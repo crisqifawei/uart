@@ -65,7 +65,15 @@ jobs:
       - name: Build installer and portable zip
         shell: pwsh
         run: |
-          & .\packaging\windows\build_installer.ps1 -Version $env:VERSION -QtRoot 'C:\msys64\ucrt64'
+          $candidates = @('C:\msys64\ucrt64', 'C:\msys64\mingw64')
+          $qtRoot = $candidates | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'bin\qmake6.exe') } | Select-Object -First 1
+          if (-not $qtRoot) {
+            $found = Get-ChildItem -Path 'C:\msys64' -Filter 'qmake6.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 5 -ExpandProperty FullName
+            Write-Output "::error::qmake6.exe not found. Candidates: $($candidates -join ', '). Found: $($found -join ', ')"
+            throw 'qmake6.exe not found'
+          }
+          Write-Host "Using QtRoot: $qtRoot"
+          & .\packaging\windows\build_installer.ps1 -Version $env:VERSION -QtRoot $qtRoot
 
       - name: Verify Windows artifacts
         shell: pwsh
