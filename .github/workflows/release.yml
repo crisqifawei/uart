@@ -59,7 +59,7 @@ jobs:
             Write-Output "::error::pip install failed:`n$tail"
             exit $LASTEXITCODE
           }
-          python -m aqt install-qt windows desktop 6.8.2 win64_mingw -m qt5compat qtserialport qtsvg qtimageformats -O C:\Qt *>> $log
+          python -m aqt install-qt windows desktop 6.8.2 win64_mingw -m qt5compat qtserialport qtimageformats -O C:\Qt *>> $log
           $code = $LASTEXITCODE
           $size = (Get-Item -LiteralPath $log).Length
           $tail = Get-Content -LiteralPath $log -Tail 40 | Out-String
