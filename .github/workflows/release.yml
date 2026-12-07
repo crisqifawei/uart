@@ -43,6 +43,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Install Qt 6.8.2 (MinGW)
         uses: jurplel/install-qt-action@v4
         with:
@@ -52,6 +57,7 @@ jobs:
           arch: win64_mingw
           modules: 'qt5compat qtserialport qtsvg qtimageformats'
           set-env: true
+          setup-python: 'false'
 
       - name: Set up MSYS2 MinGW runtime
         uses: msys2/setup-msys2@v2
