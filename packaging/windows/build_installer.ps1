@@ -1,6 +1,7 @@
 param(
     [string]$Version = '1.0.3',
-    [string]$QtRoot = 'C:\msys64\ucrt64'
+    [string]$QtRoot = 'C:\msys64\ucrt64',
+    [string]$RuntimeBin = 'C:\msys64\ucrt64\bin'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -16,23 +17,25 @@ $installerScript = Join-Path $PSScriptRoot 'UartDebugAssistant.iss'
 $installerPath = Join-Path $distDir ("UartDebugAssistant-Setup-$Version.exe")
 $portableZipPath = Join-Path $distDir ("UartDebugAssistant-Portable-$Version.zip")
 
-# MSYS2 UCRT64 环境：Qt 6 + GCC 工具链（安装：pacman -S mingw-w64-ucrt-x86_64-{qt6-base,qt6-svg,qt6-serialport,qt6-5compat,qt6-tools,qt6-imageformats,make}）
+# Qt 工具来自 $QtRoot\bin，编译器与运行时 DLL 来自 $RuntimeBin。
 $binDir = Join-Path $QtRoot 'bin'
 function Resolve-Tool {
-    param([string[]]$Names)
-    foreach ($name in $Names) {
-        $path = Join-Path $binDir $name
-        if (Test-Path -LiteralPath $path -PathType Leaf) {
-            return $path
+    param([string[]]$Roots, [string[]]$Names)
+    foreach ($root in $Roots) {
+        foreach ($name in $Names) {
+            $path = Join-Path $root $name
+            if (Test-Path -LiteralPath $path -PathType Leaf) {
+                return $path
+            }
         }
     }
-    throw "None of these tools were found in $binDir : $($Names -join ', ')"
+    throw "None of these tools were found in $($Roots -join ', ') : $($Names -join ', ')"
 }
 
-$qmake = Resolve-Tool @('qmake6.exe', 'qmake.exe')
-$make = Resolve-Tool @('mingw32-make.exe')
-$lrelease = Resolve-Tool @('lrelease.exe', 'lrelease-qt6.exe')
-$windeployqt = Resolve-Tool @('windeployqt.exe', 'windeployqt6.exe', 'windeployqt-qt6.exe')
+$qmake = Resolve-Tool -Roots @($binDir) -Names @('qmake6.exe', 'qmake.exe')
+$make = Resolve-Tool -Roots @($RuntimeBin, $binDir) -Names @('mingw32-make.exe')
+$lrelease = Resolve-Tool -Roots @($binDir) -Names @('lrelease.exe', 'lrelease-qt6.exe')
+$windeployqt = Resolve-Tool -Roots @($binDir) -Names @('windeployqt.exe', 'windeployqt6.exe', 'windeployqt-qt6.exe')
 if (-not (Test-Path -LiteralPath $installerScript -PathType Leaf)) {
     throw "Inno Setup script not found: $installerScript"
 }
@@ -79,7 +82,7 @@ if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCOD
 
 $mingwRuntimeFiles = @('libgcc_s_seh-1.dll', 'libstdc++-6.dll', 'libwinpthread-1.dll')
 foreach ($fileName in $mingwRuntimeFiles) {
-    $sourcePath = Join-Path $binDir $fileName
+    $sourcePath = Join-Path $RuntimeBin $fileName
     if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) {
         throw "Runtime dependency not found: $sourcePath"
     }

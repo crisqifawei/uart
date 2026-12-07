@@ -43,7 +43,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up MSYS2 UCRT64 Qt toolchain
+      - name: Install Qt 6.8.2 (MinGW)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.2'
+          host: windows
+          target: desktop
+          arch: win64_mingw
+          modules: 'qt5compat qtserialport qtsvg qtimageformats'
+          set-env: true
+
+      - name: Set up MSYS2 MinGW runtime
         uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -51,12 +61,6 @@ jobs:
           install: >-
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-make
-            mingw-w64-ucrt-x86_64-qt6-base
-            mingw-w64-ucrt-x86_64-qt6-serialport
-            mingw-w64-ucrt-x86_64-qt6-5compat
-            mingw-w64-ucrt-x86_64-qt6-svg
-            mingw-w64-ucrt-x86_64-qt6-imageformats
-            mingw-w64-ucrt-x86_64-qt6-tools
 
       - name: Install Inno Setup
         shell: pwsh
@@ -65,15 +69,9 @@ jobs:
       - name: Build installer and portable zip
         shell: pwsh
         run: |
-          $candidates = @('C:\msys64\ucrt64', 'C:\msys64\mingw64')
-          $qtRoot = $candidates | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'bin\qmake6.exe') } | Select-Object -First 1
-          if (-not $qtRoot) {
-            $found = Get-ChildItem -Path 'C:\msys64' -Filter 'qmake6.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 5 -ExpandProperty FullName
-            Write-Output "::error::qmake6.exe not found. Candidates: $($candidates -join ', '). Found: $($found -join ', ')"
-            throw 'qmake6.exe not found'
-          }
-          Write-Host "Using QtRoot: $qtRoot"
-          & .\packaging\windows\build_installer.ps1 -Version $env:VERSION -QtRoot $qtRoot
+          if (-not $env:QT_ROOT_DIR) { throw "QT_ROOT_DIR is not set by install-qt-action" }
+          Write-Host "Using QtRoot: $env:QT_ROOT_DIR"
+          & .\packaging\windows\build_installer.ps1 -Version $env:VERSION -QtRoot $env:QT_ROOT_DIR -RuntimeBin 'C:\msys64\ucrt64\bin'
 
       - name: Verify Windows artifacts
         shell: pwsh
