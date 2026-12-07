@@ -69,11 +69,15 @@ jobs:
             Write-Output "::error::aqt install failed (exit=$code, log_size=$size): $tailEscaped"
             exit $code
           }
-          $qtRoot = 'C:\Qt\6.8.2\win64_mingw'
-          if (-not (Test-Path -LiteralPath (Join-Path $qtRoot 'bin\qmake6.exe'))) {
-            Write-Output "::error::qmake6.exe missing in $qtRoot\bin"
+          $qtRoot = Get-ChildItem -LiteralPath 'C:\Qt\6.8.2' -Directory -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'bin\qmake6.exe') } |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $qtRoot) {
+            $dirs = (Get-ChildItem -LiteralPath 'C:\Qt\6.8.2' -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName) -join ', '
+            Write-Output "::error::qmake6.exe not found under C:\Qt\6.8.2. Dirs: $dirs"
             exit 1
           }
+          Write-Host "Using QtRoot: $qtRoot"
           "QT_ROOT_DIR=$qtRoot" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Set up MSYS2 MinGW runtime
