@@ -5,6 +5,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+try {
 $rootDir = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 $buildDir = Join-Path $rootDir 'build-windows-release'
 $releaseDir = Join-Path $buildDir 'release'
@@ -132,3 +133,8 @@ Write-Host ("Portable      : {0} ({1} bytes)" -f $portable.FullName, $portable.L
 Write-Host ("Payload files : {0}" -f $payloadFiles.Count)
 Write-Host ("Payload size  : {0} bytes" -f $payloadBytes)
 Write-Host ("SHA256        : {0}" -f $hash.Hash)
+}
+catch {
+    Write-Output "::error::$($_.Exception.Message)"
+    throw
+}
