@@ -2,6 +2,8 @@ name: Release Build
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'V*'
 
@@ -27,7 +29,7 @@ jobs:
             echo "VERSION not found in MySerial.pro"
             exit 1
           fi
-          if [[ "$GITHUB_REF_NAME" != V* || "${GITHUB_REF_NAME#V}" != "$version" ]]; then
+          if [[ "$GITHUB_REF_NAME" == V* && "${GITHUB_REF_NAME#V}" != "$version" ]]; then
             echo "Tag $GITHUB_REF_NAME does not match MySerial.pro version $version"
             exit 1
           fi
@@ -205,7 +207,7 @@ jobs:
         run: |
           set -euo pipefail
           cd release-assets
-          tag="$GITHUB_REF_NAME"
+          tag="V${VERSION}"
           assets=(
             "UartDebugAssistant-Setup-${VERSION}.exe"
             "UartDebugAssistant-Portable-${VERSION}.zip"
@@ -250,7 +252,7 @@ jobs:
           cd intel-assets
           dmg="UartDebugAssistant-${VERSION}-macOS-intel.dmg"
           test -f "$dmg"
-          gh release upload "$GITHUB_REF_NAME" \
+          gh release upload "V${VERSION}" \
             "$dmg" "$dmg.sha256.txt" --clobber
 
   upload-macos-arm64:
@@ -276,5 +278,5 @@ jobs:
           cd arm64-assets
           dmg="UartDebugAssistant-${VERSION}-macOS-arm64.dmg"
           test -f "$dmg"
-          gh release upload "$GITHUB_REF_NAME" \
+          gh release upload "V${VERSION}" \
             "$dmg" "$dmg.sha256.txt" --clobber
