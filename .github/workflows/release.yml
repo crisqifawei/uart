@@ -176,6 +176,7 @@ jobs:
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -241,6 +242,7 @@ jobs:
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - name: Download macOS ARM64 artifact
         uses: actions/download-artifact@v4
