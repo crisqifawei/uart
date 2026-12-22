@@ -36,9 +36,10 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
   build-macos-intel:
+    name: Build macOS Intel + Universal DMG
     needs: prepare
     runs-on: macos-15-intel
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
@@ -69,14 +70,30 @@ jobs:
           codesign --verify --deep --strict build-macos-release/UartDebugAssistant.app
           shasum -a 256 "$dmg" | tee "$dmg.sha256.txt"
 
-      - name: Upload macOS Intel artifact
+      - name: Build macOS Universal DMG (x86_64 + arm64)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          QMAKE_APPLE_DEVICE_ARCHS="x86_64 arm64" ./build_macos.sh
+          dmg="dist/UartDebugAssistant-${VERSION}-macOS-universal.dmg"
+          test -f "$dmg"
+          hdiutil verify "$dmg"
+          codesign --verify --deep --strict build-macos-release/UartDebugAssistant.app
+          lipo -info build-macos-release/UartDebugAssistant.app/Contents/MacOS/UartDebugAssistant | tee universal-arch.txt
+          grep -q 'x86_64' universal-arch.txt
+          grep -q 'arm64' universal-arch.txt
+          shasum -a 256 "$dmg" | tee "$dmg.sha256.txt"
+
+      - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4
         with:
           name: macos-intel
           path: |
             dist/UartDebugAssistant-${{ env.VERSION }}-macOS-intel.dmg
             dist/UartDebugAssistant-${{ env.VERSION }}-macOS-intel.dmg.sha256.txt
-          if-no-files-found: error
+            dist/UartDebugAssistant-${{ env.VERSION }}-macOS-universal.dmg
+            dist/UartDebugAssistant-${{ env.VERSION }}-macOS-universal.dmg.sha256.txt
+          if-no-files-found: warn
 
   build-macos-arm64:
     needs: prepare
@@ -220,7 +237,7 @@ jobs:
               if [[ -f "$file" ]]; then assets+=("$file"); fi
             done
           done
-          notes="Windows 安装包/绿色版、macOS Intel DMG 与 Ubuntu x86_64 二进制包；Apple Silicon 产物在 runner 可用时补传。SHA256 见 SHA256SUMS.txt 及各产物对应的 .sha256.txt。"
+          notes="Windows 安装包/绿色版、macOS Intel/Universal DMG（Universal 原生支持 Apple Silicon）与 Ubuntu x86_64 二进制包；arm64 单架构产物在 runner 可用时补传。SHA256 见 SHA256SUMS.txt 及各产物对应的 .sha256.txt。"
           title="Uart Debug Assistant ${VERSION}"
           echo "Repository: $GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
           echo "Tag: $tag" >> "$GITHUB_STEP_SUMMARY"
