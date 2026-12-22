@@ -168,7 +168,6 @@ jobs:
   release:
     needs:
       - prepare
-      - build-macos-intel
       - build-ubuntu
     runs-on: ubuntu-latest
     env:
@@ -217,7 +216,7 @@ jobs:
               if [[ -f "$file" ]]; then assets+=("$file"); fi
             done
           done
-          notes="Windows 安装包/绿色版、macOS Intel DMG 与 Ubuntu x86_64 二进制包；Apple Silicon 产物在 runner 可用时补传。SHA256 见 SHA256SUMS.txt。"
+          notes="Windows 安装包/绿色版与 Ubuntu x86_64 二进制包；macOS DMG 由后续 job 编译完成后补传。SHA256 见 SHA256SUMS.txt 及各产物对应的 .sha256.txt。"
           title="Uart Debug Assistant ${VERSION}"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "${assets[@]}" --clobber
@@ -227,6 +226,32 @@ jobs:
               --notes "$notes" \
               --verify-tag
           fi
+
+  upload-macos-intel:
+    needs:
+      - prepare
+      - release
+      - build-macos-intel
+    if: needs.build-macos-intel.result == 'success'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Download macOS Intel artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-intel
+          path: intel-assets
+
+      - name: Attach macOS Intel DMG to Release
+        run: |
+          set -euo pipefail
+          cd intel-assets
+          dmg="UartDebugAssistant-${VERSION}-macOS-intel.dmg"
+          test -f "$dmg"
+          gh release upload "$GITHUB_REF_NAME" \
+            "$dmg" "$dmg.sha256.txt" --clobber
 
   upload-macos-arm64:
     needs:
