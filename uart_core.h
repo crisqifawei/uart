@@ -20,7 +20,7 @@
 
 using UartNamespace::CharRingBuffer;
 
-#define UART_RING_BUFFER_SIZE (1024 * 1024)
+#define UART_RING_BUFFER_SIZE (8 * 1024 * 1024)
 
 namespace patch
 {
@@ -72,6 +72,7 @@ public:
 
 signals:
   void UartDataReadReadySignal();
+  void ReceiveOverflowSignal(int droppedBytes);
   void SerialErrorSignal(int error, const QString &message);
   void ReceiveLogErrorSignal(const QString &message);
   void operate(const int);

@@ -40,16 +40,19 @@ private slots:
   void onLoadClicked();
   void onLoopToggled(bool checked);
   void onLoopTimerTimeout();
+  void onAutoWrapToggled(bool checked);
 
 private:
   void initUI();
   QByteArray getRowData(int row);
   QByteArray hexStringToByteArray(const QString &hexStr);
+  class QPlainTextEdit *contentEditor(int row) const;
 
   QTableWidget *table_;
   QPushButton *saveButton_;
   QPushButton *loadButton_;
   QCheckBox *loopCheckBox_;
+  QCheckBox *autoWrapCheckBox_;
   QSpinBox *loopIntervalSpin_;
   QTimer *loopTimer_;
   int loopCurrentRow_;

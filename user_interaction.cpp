@@ -115,6 +115,13 @@ serial::serial(QWidget *parent) :
     }
     QToolButton#fontToolButton { color: #58cef6; }
     QToolButton#refreshButton { font-size: 27px; }
+    QToolButton#refreshPortButton {
+      background: transparent; border: none; color: #65d4f4;
+      font-size: 17px; min-width: 24px; max-width: 24px;
+      min-height: 24px; max-height: 24px; padding: 0;
+    }
+    QToolButton#refreshPortButton:hover { color: #8ee6ff; }
+    QToolButton#refreshPortButton:disabled { color: #68717d; }
     QToolButton#signalCollapseButton, QToolButton#scriptCollapseButton, QToolButton#sendScriptCollapseButton {
       min-width: 19px; max-width: 19px; min-height: 19px; max-height: 19px; padding: 0;
     }
@@ -180,6 +187,10 @@ serial::serial(QWidget *parent) :
   connect(uart_core_, &Uartcore::ReceiveLogErrorSignal, this, [this](const QString &message) {
     ui->saveReceiveCheckBox->setChecked(false);
     QMessageBox::warning(this, QString::fromUtf8("接收日志"), message);
+  });
+  connect(uart_core_, &Uartcore::ReceiveOverflowSignal, this, [this](int droppedBytes) {
+    ui->statusBar->showMessage(
+        QString::fromUtf8("接收缓冲区已满，丢弃 %1 字节").arg(droppedBytes), 4000);
   });
 
   // 初始化显示定时器：聚合碎片数据，50ms 内的数据合并后一次性显示
@@ -310,6 +321,7 @@ void serial::setupFunctionalConnections() {
   disconnect(ui->helpToolButton, nullptr, this, nullptr);
   disconnect(ui->smileToolButton, nullptr, this, nullptr);
   disconnect(ui->refreshButton, nullptr, this, nullptr);
+  disconnect(ui->refreshPortButton, nullptr, this, nullptr);
   disconnect(ui->openPortButton, nullptr, this, nullptr);
   disconnect(ui->saveDataButton, nullptr, this, nullptr);
   disconnect(ui->clearTextButton, nullptr, this, nullptr);
@@ -335,6 +347,8 @@ void serial::setupFunctionalConnections() {
   connect(ui->smileToolButton, &QToolButton::clicked,
           this, &serial::on_actionAboutInfo_triggered);
   connect(ui->refreshButton, &QToolButton::clicked,
+          this, &serial::on_refreshButton_clicked);
+  connect(ui->refreshPortButton, &QToolButton::clicked,
           this, &serial::on_refreshButton_clicked);
   connect(ui->openPortButton, &QPushButton::clicked,
           this, &serial::on_openPortButton_clicked);
@@ -1007,6 +1021,7 @@ void serial::setSerialUiOpen(bool open) {
   ui->parityComboBox->setEnabled(!open);
   ui->stopBitsComboBox->setEnabled(!open);
   ui->refreshButton->setEnabled(!open);
+  ui->refreshPortButton->setEnabled(!open);
   ui->dtrButton->setEnabled(open);
   ui->rtsButton->setEnabled(open);
   ui->openPortButton->setText(open ? QString::fromUtf8("关闭") : QString::fromUtf8("打开"));
@@ -1083,15 +1098,30 @@ void serial::refreshPortList(const QString &preferredPortName) {
   ui->portComboBox->clear();
 
   for (const QSerialPortInfo &info : QSerialPortInfo::availablePorts()) {
-    const QString portName = info.portName();
+    const QString portName = info.portName().trimmed();
+    if (portName.isEmpty()) continue;
 #ifdef Q_OS_MACOS
     if (portName.startsWith("tty.", Qt::CaseInsensitive)) continue;
 #endif
-    QString label = info.description().trimmed();
-    if (label.isEmpty()) label = portName;
-    const QString suffix = QString("(%1)").arg(portName);
-    if (!label.endsWith(suffix, Qt::CaseInsensitive)) label += suffix;
-    ui->portComboBox->addItem(label, portName);
+    if (ui->portComboBox->findData(portName) >= 0) continue;
+
+    // 显示端口名（COMx / cu.*），与设备管理器的“端口名”一致；
+    // 设备描述和路径放到提示中，便于识别具体硬件。
+    ui->portComboBox->addItem(portName, portName);
+    const int index = ui->portComboBox->count() - 1;
+    QStringList tipLines;
+    const QString description = info.description().trimmed();
+    if (!description.isEmpty() &&
+        description.compare(portName, Qt::CaseInsensitive) != 0) {
+      tipLines << QString::fromUtf8("设备描述：%1").arg(description);
+    }
+    const QString location = info.systemLocation().trimmed();
+    if (!location.isEmpty() && !tipLines.contains(location)) {
+      tipLines << QString::fromUtf8("设备路径：%1").arg(location);
+    }
+    if (!tipLines.isEmpty()) {
+      ui->portComboBox->setItemData(index, tipLines.join("\n"), Qt::ToolTipRole);
+    }
   }
 
   const int preferredIndex = ui->portComboBox->findData(wantedPort);
@@ -1193,6 +1223,8 @@ void serial::restoreFavoriteSettings() {
 void serial::on_refreshButton_clicked() {
   const QString previousPort = selectedPortName();
   refreshPortList(previousPort);
+  last_port_display_ = ui->portComboBox->currentText();
+  last_port_name_ = selectedPortName();
   ui->statusBar->showMessage(
       QString::fromUtf8("已发现 %1 个串口").arg(ui->portComboBox->count()), 2000);
 }
@@ -1349,6 +1381,23 @@ void serial::ReadUartData() {
   rx_quantity_ += read_data.length();
   updateCounterDisplay();
 
+  // 持续数据流下断帧定时器会被不断重启，必须限制最长显示延迟，
+  // 同时避免待显示数据无限增长。
+  static const int MAX_PENDING_DISPLAY_BYTES = 4 * 1024 * 1024;
+  static const int MAX_DISPLAY_LATENCY_MS = 100;
+  const bool pendingTooLarge = recv_buffer_.size() >= MAX_PENDING_DISPLAY_BYTES;
+  const bool latencyExceeded = display_flush_timer_.isValid() &&
+      display_flush_timer_.elapsed() >= MAX_DISPLAY_LATENCY_MS;
+  if (pendingTooLarge || latencyExceeded) {
+    display_timer_->stop();
+    DisplayBufferedData();
+    if (pendingTooLarge) {
+      ui->statusBar->showMessage(
+          QString::fromUtf8("待显示数据过多，已立即刷新显示"), 2000);
+    }
+    return;
+  }
+
   if (ui->checkBox_5->isChecked()) {
     if (!display_timer_->isActive()) display_timer_->start(10);
   } else if (ui->breakFrameCheckBox->isChecked()) {
@@ -1381,6 +1430,7 @@ void serial::DisplayBufferedData() {
   QByteArray display_data = recv_buffer_;
   recv_buffer_.clear();
   receive_frame_timer_.invalidate();
+  display_flush_timer_.restart();
   if (display_data.isEmpty()) return;
 
   ++rx_frame_count_;
@@ -1477,6 +1527,7 @@ void serial::onAutoSendTimerTimeout() {
 void serial::on_clearTextButton_clicked(){
   recv_buffer_.clear();
   receive_frame_timer_.invalidate();
+  display_flush_timer_.invalidate();
   display_timer_->stop();
   received_history_.clear();
   terminal_input_text_.clear();
@@ -1539,13 +1590,35 @@ void serial::on_actionShowTimestamp_triggered(){
 }
 
 void serial::on_actionAboutInfo_triggered(){
-  QMessageBox::about(this, QString::fromUtf8("关于"),
-    QString::fromUtf8(
-      "<h3>串口调试助手</h3>"
-      "<p>版本: %1</p>"
-      "<p>作者: QtSerial</p>"
-      "<p>基于 Qt 开发的串口调试工具</p>"
-    ).arg(APP_VERSION));
+  QMessageBox about(this);
+  about.setWindowTitle(QString::fromUtf8("关于"));
+  about.setIconPixmap(windowIcon().pixmap(64, 64));
+  about.setText(QString::fromUtf8(
+    "<div style='min-width: 320px;'>"
+    "<p style='margin: 0 0 10px 0; font-size: 16pt; font-weight: bold; color: #1f4e79;'>串口调试助手</p>"
+    "<p style='margin: 4px 0; color: #334155;'>版本：%1</p>"
+    "<p style='margin: 4px 0; color: #334155;'>作者：QtSerial</p>"
+    "<p style='margin: 4px 0; color: #64748b;'>基于 Qt 开发的串口调试工具</p>"
+    "</div>"
+  ).arg(APP_VERSION));
+  about.setStandardButtons(QMessageBox::Ok);
+  about.button(QMessageBox::Ok)->setText(QString::fromUtf8("确定"));
+  about.setStyleSheet(QString::fromUtf8(R"QSS(
+    QMessageBox { background: #f8fafc; }
+    QMessageBox QLabel { color: #334155; background: transparent; }
+    QMessageBox QPushButton {
+      min-width: 84px;
+      padding: 6px 18px;
+      color: white;
+      background: #2563eb;
+      border: 1px solid #1d4ed8;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    QMessageBox QPushButton:hover { background: #3b82f6; }
+    QMessageBox QPushButton:pressed { background: #1d4ed8; }
+  )QSS"));
+  about.exec();
 }
 
 void serial::on_actionCustomSend_triggered(){

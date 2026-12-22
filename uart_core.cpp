@@ -61,14 +61,16 @@ void Uartcore::UnInit() {
 QStringList Uartcore::UartPortScan() {
   QStringList serial_list;
   for (const QSerialPortInfo &info : QSerialPortInfo::availablePorts()) {
+    const QString portName = info.portName().trimmed();
+    if (portName.isEmpty()) continue;
 #ifdef Q_OS_MACOS
-    if (info.portName().startsWith("tty.", Qt::CaseInsensitive)) continue;
+    if (portName.startsWith("tty.", Qt::CaseInsensitive)) continue;
 #endif
-    QString label = info.description().trimmed();
-    if (label.isEmpty()) label = info.portName();
-    const QString suffix = QString("(%1)").arg(info.portName());
-    if (!label.endsWith(suffix, Qt::CaseInsensitive)) label += suffix;
-    serial_list.append(label);
+    // 与设备管理器“端口名”口径一致，只返回 COMx / cu.* 等端口名。
+    // 设备描述仅作为界面提示，不参与打开串口。
+    if (!serial_list.contains(portName, Qt::CaseInsensitive)) {
+      serial_list.append(portName);
+    }
   }
   return serial_list;
 }
@@ -220,8 +222,13 @@ void Uartcore::ReadUpperCpuUartData() {
 }
 
 void Uartcore::UartBufferWrite(QByteArray data) {
-  if (!ring_buffer_.write(data, data.size())) {
-    qWarning() << "串口接收缓冲区已满，丢弃" << data.size() << "字节";
+  int written = 0;
+  if (!ring_buffer_.write(data.constData(), data.size(), &written)) {
+    const int dropped = data.size() - qMax(0, written);
+    if (dropped > 0) {
+      qWarning() << "串口接收缓冲区已满，丢弃" << dropped << "字节";
+      emit ReceiveOverflowSignal(dropped);
+    }
   }
 }
 

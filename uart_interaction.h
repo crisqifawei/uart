@@ -29,7 +29,7 @@ class serial : public QMainWindow
   Q_OBJECT
 
   #define NO_SERIAL_PORT tr("No Available Serial Port")
-  #define APP_VERSION "V1.0.3"
+  #define APP_VERSION "V1.0.4"
 
 public:
   explicit serial(QWidget *parent = 0);
@@ -110,6 +110,7 @@ private:
   WaveformPanel *waveform_panel_;
   QByteArray recv_buffer_;       // 接收数据聚合缓冲
   QElapsedTimer receive_frame_timer_;
+  QElapsedTimer display_flush_timer_;  // 限制最长显示延迟
   QTimer *display_timer_;        // 显示定时器，聚合碎片数据
   QTimer *auto_send_timer_;      // 定时自动发送定时器
   QTimer *serial_monitor_timer_;

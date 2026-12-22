@@ -1,7 +1,9 @@
 #include "custom_send_panel.h"
 #include <QDebug>
 #include <QMessageBox>
+#include <QPlainTextEdit>
 #include <QRegularExpression>
+#include <QSizePolicy>
 
 CustomSendPanel::CustomSendPanel(QWidget *parent) : QWidget(parent),
   loopCurrentRow_(0),
@@ -35,28 +37,72 @@ void CustomSendPanel::stopLoop()
 
 void CustomSendPanel::initUI()
 {
+  setObjectName("customSendPanel");
+  setStyleSheet(QString::fromUtf8(R"QSS(
+    #customSendPanel { background: #1d2430; }
+    QCheckBox, QSpinBox, QPushButton { font-size: 9pt; }
+    QSpinBox {
+      min-height: 24px; background: #2c3340; color: #e0e2e6;
+      border: 1px solid #3a4453; border-radius: 3px; padding: 0 4px;
+    }
+    QPushButton { min-height: 24px; padding: 0 6px; }
+    QTableWidget {
+      background: #1f2632; alternate-background-color: #242c39;
+      color: #dce1e8; gridline-color: #34404f;
+      border: 1px solid #34404f; border-radius: 4px;
+      font-size: 9pt; selection-background-color: #1678b8;
+    }
+    QHeaderView::section {
+      background: #2a3341; color: #e6eaf0; padding: 4px 2px;
+      border: 0; border-right: 1px solid #3a4555;
+      border-bottom: 1px solid #3a4555; font-weight: bold;
+    }
+    QHeaderView::section:vertical { color: #aeb8c6; font-weight: normal; }
+    QPlainTextEdit {
+      background: #2c3340; color: #e0e2e6;
+      border: 1px solid #3b4554; border-radius: 3px;
+      padding: 2px 4px; font-size: 9pt;
+      selection-background-color: #1678b8;
+    }
+    QPlainTextEdit:hover { border-color: #536071; }
+    QPlainTextEdit:focus { border-color: #45c7fa; }
+    QLineEdit {
+      background: #252d39; color: #dce1e8;
+      border: 1px solid #35404e; border-radius: 3px;
+      padding: 2px 5px; font-size: 9pt;
+    }
+    QLineEdit:hover { border-color: #536071; }
+    QLineEdit:focus { border-color: #45c7fa; }
+  )QSS"));
+
   QVBoxLayout *mainLayout = new QVBoxLayout(this);
   mainLayout->setContentsMargins(4, 4, 4, 4);
-  mainLayout->setSpacing(4);
+  mainLayout->setSpacing(5);
 
   // 顶部操作栏
   QHBoxLayout *topLayout = new QHBoxLayout;
-  topLayout->setSpacing(6);
+  topLayout->setContentsMargins(0, 0, 0, 0);
+  topLayout->setSpacing(4);
 
   loopCheckBox_ = new QCheckBox(QString::fromUtf8("循环发送"));
   loopIntervalSpin_ = new QSpinBox;
   loopIntervalSpin_->setRange(50, 60000);
   loopIntervalSpin_->setValue(1000);
   loopIntervalSpin_->setSuffix(" ms");
-  loopIntervalSpin_->setFixedWidth(100);
+  loopIntervalSpin_->setFixedWidth(82);
+
+  autoWrapCheckBox_ = new QCheckBox(QString::fromUtf8("自动换行"));
+  autoWrapCheckBox_->setToolTip(
+      QString::fromUtf8("长内容在“发送内容”列中自动换行显示"));
 
   topLayout->addWidget(loopCheckBox_);
   topLayout->addWidget(loopIntervalSpin_);
+  topLayout->addWidget(autoWrapCheckBox_);
   topLayout->addStretch();
   saveButton_ = new QPushButton(QString::fromUtf8("保存"));
   loadButton_ = new QPushButton(QString::fromUtf8("加载"));
-  saveButton_->setFixedWidth(50);
-  loadButton_->setFixedWidth(50);
+  saveButton_->setFixedWidth(42);
+  loadButton_->setFixedWidth(42);
   topLayout->addWidget(saveButton_);
   topLayout->addWidget(loadButton_);
   mainLayout->addLayout(topLayout);
@@ -64,6 +110,8 @@ void CustomSendPanel::initUI()
   connect(saveButton_, &QPushButton::clicked, this, &CustomSendPanel::onSaveClicked);
   connect(loadButton_, &QPushButton::clicked, this, &CustomSendPanel::onLoadClicked);
   connect(loopCheckBox_, &QCheckBox::toggled, this, &CustomSendPanel::onLoopToggled);
+  connect(autoWrapCheckBox_, &QCheckBox::toggled,
+          this, &CustomSendPanel::onAutoWrapToggled);
 
   // 循环定时器
   loopTimer_ = new QTimer(this);
@@ -85,34 +133,31 @@ void CustomSendPanel::initUI()
   }
   table_->setVerticalHeaderLabels(vHeaders);
   table_->verticalHeader()->setDefaultAlignment(Qt::AlignCenter);
-  table_->verticalHeader()->setFixedWidth(30);
-  table_->verticalHeader()->setDefaultSectionSize(26);
+  table_->verticalHeader()->setFixedWidth(34);
+  table_->verticalHeader()->setDefaultSectionSize(30);
+  table_->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
 
-  // 列宽设置：HEX 固定，发送内容占大比例，注释小一些，操作固定
+  // 列宽设置：HEX 和操作固定，发送内容占大比例，注释适当加宽
   table_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Fixed);
   table_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
   table_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Interactive);
   table_->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Fixed);
 
-  table_->setColumnWidth(0, 36);
-  table_->setColumnWidth(2, 80);
-  table_->setColumnWidth(3, 40);
+  table_->setColumnWidth(0, 44);
+  table_->setColumnWidth(2, 130);
+  table_->setColumnWidth(3, 66);
 
-  // HEX 表头字体设置小一些，确保完整显示
-  QTableWidgetItem *hexHeader = table_->horizontalHeaderItem(0);
-  if (hexHeader) {
-    QFont headerFont = hexHeader->font();
-    headerFont.setPointSize(7);
-    hexHeader->setFont(headerFont);
-  }
+  QFont headerFont = table_->horizontalHeader()->font();
+  headerFont.setPointSize(9);
+  headerFont.setBold(true);
+  table_->horizontalHeader()->setFont(headerFont);
 
-  // 表格样式
   table_->setAlternatingRowColors(true);
   table_->setSelectionMode(QAbstractItemView::NoSelection);
-  table_->setStyleSheet(
-    "QTableWidget { gridline-color: #d0d0d0; font-size: 9pt; }"
-    "QHeaderView::section { background-color: #f0f0f0; padding: 2px; border: 1px solid #d0d0d0; font-size: 9pt; }"
-  );
+  table_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+  // 固定滚动条占位，避免切换换行时因滚动条显隐导致 Stretch 列宽变化
+  table_->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+  table_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
   for (int row = 0; row < CUSTOM_SEND_ROW_COUNT; row++) {
     // HEX 勾选框：居中显示
@@ -125,32 +170,37 @@ void CustomSendPanel::initUI()
     checkLayout->addWidget(hexCheck);
     table_->setCellWidget(row, 0, checkWidget);
 
-    // 发送内容
-    QLineEdit *contentEdit = new QLineEdit;
+    // 发送内容：使用多行控件，通过顶部“自动换行”选项切换换行模式
+    QPlainTextEdit *contentEdit = new QPlainTextEdit;
     contentEdit->setObjectName(QString("contentEdit_%1").arg(row));
-    contentEdit->setFrame(false);
-    contentEdit->setStyleSheet("QLineEdit { padding: 1px 2px; }");
+    contentEdit->setLineWrapMode(QPlainTextEdit::NoWrap);
+    contentEdit->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    contentEdit->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    contentEdit->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    contentEdit->setTabChangesFocus(true);
     table_->setCellWidget(row, 1, contentEdit);
 
     // 注释
     QLineEdit *commentEdit = new QLineEdit;
     commentEdit->setObjectName(QString("commentEdit_%1").arg(row));
-    commentEdit->setFrame(false);
     commentEdit->setPlaceholderText(QString::fromUtf8("备注"));
-    commentEdit->setStyleSheet("QLineEdit { padding: 1px 2px; color: #666; }");
     table_->setCellWidget(row, 2, commentEdit);
 
     // 发送按钮
     QPushButton *sendBtn = new QPushButton(QString::fromUtf8("发送"));
     sendBtn->setObjectName(QString("sendBtn_%1").arg(row));
-    sendBtn->setStyleSheet("QPushButton { font-size: 8pt; padding: 1px; }");
+    sendBtn->setStyleSheet(
+      "QPushButton { min-height: 22px; padding: 0; background: #147cb9; color: white; "
+      "border: 1px solid #147cb9; border-radius: 3px; font-weight: bold; }"
+      "QPushButton:hover { background: #1a90cf; }"
+      "QPushButton:pressed { background: #0f6899; }");
     connect(sendBtn, &QPushButton::clicked, [this, row]() {
       onSendButtonClicked(row);
     });
     table_->setCellWidget(row, 3, sendBtn);
   }
 
-  mainLayout->addWidget(table_);
+  mainLayout->addWidget(table_, 1);
   setLayout(mainLayout);
 }
 
@@ -173,20 +223,41 @@ QByteArray CustomSendPanel::hexStringToByteArray(const QString &hexStr)
   return data;
 }
 
+QPlainTextEdit *CustomSendPanel::contentEditor(int row) const
+{
+  return qobject_cast<QPlainTextEdit*>(table_->cellWidget(row, 1));
+}
+
 QByteArray CustomSendPanel::getRowData(int row)
 {
   QCheckBox *hexCheck = table_->cellWidget(row, 0)->findChild<QCheckBox*>();
-  QLineEdit *contentEdit = qobject_cast<QLineEdit*>(table_->cellWidget(row, 1));
-
-  if (!contentEdit || contentEdit->text().isEmpty()) {
+  QPlainTextEdit *contentEdit = contentEditor(row);
+  if (!contentEdit) {
     return QByteArray();
   }
 
-  QString content = contentEdit->text();
+  QString content = contentEdit->toPlainText();
+  if (content.isEmpty()) {
+    return QByteArray();
+  }
+
   if (hexCheck && hexCheck->isChecked()) {
     return hexStringToByteArray(content);
-  } else {
-    return content.toLocal8Bit();
+  }
+  return content.toLocal8Bit();
+}
+
+void CustomSendPanel::onAutoWrapToggled(bool checked)
+{
+  for (int row = 0; row < CUSTOM_SEND_ROW_COUNT; row++) {
+    QPlainTextEdit *editor = contentEditor(row);
+    if (editor) {
+      editor->setLineWrapMode(checked ? QPlainTextEdit::WidgetWidth
+                                      : QPlainTextEdit::NoWrap);
+      editor->setHorizontalScrollBarPolicy(checked ? Qt::ScrollBarAlwaysOff
+                                                   : Qt::ScrollBarAsNeeded);
+    }
+    table_->setRowHeight(row, checked ? 52 : 30);
   }
 }
 
@@ -263,12 +334,12 @@ void CustomSendPanel::onSaveClicked()
   QJsonArray arr;
   for (int row = 0; row < CUSTOM_SEND_ROW_COUNT; row++) {
     QCheckBox *hexCheck = table_->cellWidget(row, 0)->findChild<QCheckBox*>();
-    QLineEdit *contentEdit = qobject_cast<QLineEdit*>(table_->cellWidget(row, 1));
+    QPlainTextEdit *contentEdit = contentEditor(row);
     QLineEdit *commentEdit = qobject_cast<QLineEdit*>(table_->cellWidget(row, 2));
 
     QJsonObject obj;
     obj["hex"] = hexCheck ? hexCheck->isChecked() : false;
-    obj["content"] = contentEdit ? contentEdit->text() : "";
+    obj["content"] = contentEdit ? contentEdit->toPlainText() : "";
     obj["comment"] = commentEdit ? commentEdit->text() : "";
     arr.append(obj);
   }
@@ -302,11 +373,11 @@ void CustomSendPanel::onLoadClicked()
     QJsonObject obj = arr[row].toObject();
 
     QCheckBox *hexCheck = table_->cellWidget(row, 0)->findChild<QCheckBox*>();
-    QLineEdit *contentEdit = qobject_cast<QLineEdit*>(table_->cellWidget(row, 1));
+    QPlainTextEdit *contentEdit = contentEditor(row);
     QLineEdit *commentEdit = qobject_cast<QLineEdit*>(table_->cellWidget(row, 2));
 
     if (hexCheck) hexCheck->setChecked(obj["hex"].toBool());
-    if (contentEdit) contentEdit->setText(obj["content"].toString());
+    if (contentEdit) contentEdit->setPlainText(obj["content"].toString());
     if (commentEdit) commentEdit->setText(obj["comment"].toString());
   }
 }
