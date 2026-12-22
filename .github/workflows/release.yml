@@ -220,14 +220,15 @@ jobs:
           done
           notes="Windows 安装包/绿色版与 Ubuntu x86_64 二进制包；macOS DMG 由后续 job 编译完成后补传。SHA256 见 SHA256SUMS.txt 及各产物对应的 .sha256.txt。"
           title="Uart Debug Assistant ${VERSION}"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" "${assets[@]}" --clobber
-          else
-            gh release create "$tag" "${assets[@]}" \
-              --title "$title" \
-              --notes "$notes" \
-              --verify-tag
-          fi
+          echo "Repository: $GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
+          echo "Tag: $tag" >> "$GITHUB_STEP_SUMMARY"
+          gh release list --limit 10 >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
+          gh release delete "$tag" --yes >/dev/null 2>&1 || true
+          gh release create "$tag" "${assets[@]}" \
+            --title "$title" \
+            --notes "$notes" \
+            --verify-tag
+          gh release view "$tag" >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
 
   upload-macos-intel:
     needs:
