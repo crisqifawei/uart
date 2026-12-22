@@ -15,6 +15,17 @@
 
 安装向导支持简体中文和英文，可选择安装目录、开始菜单文件夹和桌面快捷方式，并提供标准卸载程序。当前安装包尚未进行代码签名，Windows SmartScreen 可能显示安全提示。
 
+## macOS 安装包
+
+适用于 macOS 12 及以上的 Intel 与 Apple Silicon（M 系列）Mac，无需安装 Qt。
+
+- [下载 UartDebugAssistant-1.0.4-macOS-universal.dmg](https://github.com/crisqifawei/uart/releases/download/V1.0.4/UartDebugAssistant-1.0.4-macOS-universal.dmg)（通用版，推荐）
+- [下载 UartDebugAssistant-1.0.4-macOS-intel.dmg](https://github.com/crisqifawei/uart/releases/download/V1.0.4/UartDebugAssistant-1.0.4-macOS-intel.dmg)（仅 Intel）
+
+DMG 内附带「一键安装.command」：双击后会自动把应用安装到「应用程序」、清除下载隔离属性并启动，无需手动输入命令。若首次双击提示“来自身份不明的开发者”，右键点击脚本选择「打开」并确认一次即可。也可以直接把 `UartDebugAssistant.app` 拖入「应用程序」。
+
+由于未进行 Apple 开发者公证，macOS Gatekeeper 对未签名/未公证应用会显示安全提示；一键安装脚本已处理首次启动的隔离属性问题。
+
 ## 软件界面
 
 ![输入图片说明](image.png)

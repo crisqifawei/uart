@@ -66,6 +66,38 @@ rm -rf "$DMG_STAGE"
 mkdir -p "$DMG_STAGE" "$DIST_DIR"
 ditto UartDebugAssistant.app "$DMG_STAGE/UartDebugAssistant.app"
 ln -s /Applications "$DMG_STAGE/Applications"
+
+# 一键安装脚本：自动安装到“应用程序”、清除下载隔离属性并启动
+cat > "$DMG_STAGE/一键安装.command" <<'INSTALL_EOF'
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+APP="$PWD/UartDebugAssistant.app"
+TARGET="/Applications/UartDebugAssistant.app"
+if [ ! -d "$APP" ]; then
+    echo "未找到 UartDebugAssistant.app，请确认本脚本与 App 放在同一目录。"
+    exit 1
+fi
+echo "正在安装 UartDebugAssistant 到 /Applications ..."
+rm -rf "$TARGET"
+ditto "$APP" "$TARGET"
+xattr -dr com.apple.quarantine "$TARGET" 2>/dev/null || true
+echo "安装完成，正在启动..."
+open "$TARGET"
+INSTALL_EOF
+chmod +x "$DMG_STAGE/一键安装.command"
+
+cat > "$DMG_STAGE/安装说明.txt" <<'README_EOF'
+推荐安装方式：双击「一键安装.command」，会自动安装到「应用程序」、清除系统下载隔离属性并启动。
+首次运行若提示“来自身份不明的开发者”，请右键点击该脚本 → 选择「打开」，再确认「打开」即可（仅需一次）。
+
+手动安装：将 UartDebugAssistant.app 拖入「应用程序」。若首次打开被系统拦截，
+可在“终端”中执行：
+  xattr -dr com.apple.quarantine /Applications/UartDebugAssistant.app
+
+系统要求：macOS 12 及以上，同时支持 Apple Silicon（M 系列）与 Intel 芯片。
+README_EOF
+
 hdiutil create -volname "UartDebugAssistant ${APP_VERSION}" \
     -srcfolder "$DMG_STAGE" -ov -format UDZO \
     "$DIST_DIR/$DMG_NAME"
