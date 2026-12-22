@@ -251,10 +251,13 @@ jobs:
         run: |
           set -euo pipefail
           cd intel-assets
-          dmg="UartDebugAssistant-${VERSION}-macOS-intel.dmg"
-          test -f "$dmg"
-          gh release upload "V${VERSION}" \
-            "$dmg" "$dmg.sha256.txt" --clobber
+          echo "Downloaded files:" >> "$GITHUB_STEP_SUMMARY"
+          find . -type f -printf '%P\n' >> "$GITHUB_STEP_SUMMARY"
+          dmg="$(find . -type f -name "UartDebugAssistant-${VERSION}-macOS-intel.dmg" -print -quit)"
+          test -n "$dmg"
+          sha="${dmg}.sha256.txt"
+          test -f "$sha"
+          gh release upload "V${VERSION}" "$dmg" "$sha" --clobber
 
   upload-macos-arm64:
     needs:
@@ -277,7 +280,10 @@ jobs:
         run: |
           set -euo pipefail
           cd arm64-assets
-          dmg="UartDebugAssistant-${VERSION}-macOS-arm64.dmg"
-          test -f "$dmg"
-          gh release upload "V${VERSION}" \
-            "$dmg" "$dmg.sha256.txt" --clobber
+          echo "Downloaded files:" >> "$GITHUB_STEP_SUMMARY"
+          find . -type f -printf '%P\n' >> "$GITHUB_STEP_SUMMARY"
+          dmg="$(find . -type f -name "UartDebugAssistant-${VERSION}-macOS-arm64.dmg" -print -quit)"
+          test -n "$dmg"
+          sha="${dmg}.sha256.txt"
+          test -f "$sha"
+          gh release upload "V${VERSION}" "$dmg" "$sha" --clobber
